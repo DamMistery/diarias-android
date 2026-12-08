@@ -3,6 +3,8 @@ package com.cl0udly.diarias;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -40,7 +42,8 @@ public class MainActivity extends Activity {
         s.setAllowFileAccessFromFileURLs(true);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
-        web.setBackgroundColor(0xFFEEF4FB);
+        boolean systemDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        web.setBackgroundColor(systemDark ? 0xFF0B1220 : 0xFFEEF4FB);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
@@ -89,6 +92,44 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void setChromeColor(final String statusHex, final String navHex) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int status = Color.parseColor(statusHex);
+                        int nav = Color.parseColor(navHex);
+                        getWindow().setStatusBarColor(status);
+                        getWindow().setNavigationBarColor(nav);
+                        View decor = getWindow().getDecorView();
+                        int flags = decor.getSystemUiVisibility();
+                        if (luminance(status) > 0.6) {
+                            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        } else {
+                            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        }
+                        if (android.os.Build.VERSION.SDK_INT >= 26) {
+                            if (luminance(nav) > 0.6) {
+                                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            } else {
+                                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                            }
+                        }
+                        decor.setSystemUiVisibility(flags);
+                        if (web != null) {
+                            web.setBackgroundColor(nav);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+    }
+
+    private static double luminance(int color) {
+        return (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
     }
 
     @Override
