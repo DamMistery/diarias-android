@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f7df6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMyZjdkZjYnLz48cGF0aCBkPSdNMTggNDVoMjhhMTAgMTAgMCAwIDAgLjgtMTkuOUExNCAxNCAwIDAgMCAxNy40IDI4LjQgOC41IDguNSAwIDAgMCAxOCA0NVonIGZpbGw9JyNmZmYnLz48cmVjdCB4PScyNicgeT0nMjYnIHdpZHRoPSczLjYnIGhlaWdodD0nMTEnIHJ4PScxLjgnIGZpbGw9JyMxNjIzM2EnLz48cmVjdCB4PSczNicgeT0nMjYnIHdpZHRoPSczLjYnIGhlaWdodD0nMTEnIHJ4PScxLjgnIGZpbGw9JyMxNjIzM2EnLz48L3N2Zz4=">
+<title>Minhas diárias</title>
+<style>
+  :root{
+    --bg:#eef4fb; --card:#ffffff; --ink:#16233a; --muted:#65748c;
+    --line:#dbe5f2; --blue:#2f7df6; --blue-d:#1f63d0;
+    --green:#0f9d58; --green-bg:#e3f6ec; --amber:#b26a00; --amber-bg:#fdeecf;
+    --red:#d93b3b; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    min-height:100vh;
+  }
+  .app{max-width:560px;margin:0 auto}
+  header{display:flex;align-items:center;gap:10px;margin:2px 2px 14px}
+  header h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.3px}
+  header p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+
+  .total-card{
+    background:linear-gradient(135deg,#2f7df6,#5aa0ff);
+    color:#fff;border-radius:20px;padding:18px 18px 16px;margin-bottom:14px;
+    box-shadow:0 10px 24px rgba(47,125,246,.28);
+  }
+  .total-card .lbl{font-size:12.5px;text-transform:uppercase;letter-spacing:.8px;opacity:.9;font-weight:600}
+  .total-card .big{font-size:36px;font-weight:800;letter-spacing:-1px;margin:4px 0 10px;line-height:1.05}
+  .total-card .sub{display:flex;justify-content:space-between;font-size:13.5px;opacity:.95;border-top:1px solid rgba(255,255,255,.28);padding-top:10px}
+  .total-card .sub b{font-weight:700}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:0 2px 10px rgba(22,35,58,.05);margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 12px;font-weight:700}
+
+  form .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  fieldset{border:0;padding:0;margin:0;min-width:0}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 5px 2px}
+  input,select{
+    width:100%;font-size:16px;font-family:inherit;color:var(--ink);
+    border:1px solid var(--line);background:#fbfdff;border-radius:11px;
+    padding:11px 12px;outline:none;appearance:none;
+  }
+  input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,125,246,.15);background:#fff}
+  .mt{margin-top:10px}
+  .preview{font-size:13px;color:var(--muted);margin:10px 2px 0}
+  .preview b{color:var(--ink);font-size:15px}
+
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  .btn-primary{
+    width:100%;height:50px;border-radius:13px;margin-top:12px;
+    background:var(--blue);color:#fff;font-size:16px;font-weight:700;
+    box-shadow:0 6px 16px rgba(47,125,246,.3);transition:transform .05s;
+  }
+  .btn-primary:active{transform:scale(.985)}
+  .btn-ghost{display:none;width:100%;height:44px;border-radius:12px;margin-top:8px;border:1px solid var(--line);background:#fff;font-size:14.5px;font-weight:600;color:var(--muted)}
+  .btn-ghost.show{display:block}
+
+  .filters{display:flex;gap:8px;margin:0 0 14px}
+  .filters button{
+    flex:1;padding:9px 6px;border-radius:11px;border:1px solid var(--line);
+    background:#fff;font-size:13px;font-weight:600;color:var(--muted);
+  }
+  .filters button.active{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  .month{margin:0 0 6px}
+  .month-head{display:flex;align-items:baseline;justify-content:space-between;margin:16px 4px 8px}
+  .month-head .name{font-size:12.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+  .month-head .sum{font-size:13px;font-weight:700}
+  .month-head .sum small{display:block;text-align:right;font-size:11px;color:var(--amber);font-weight:600}
+
+  .entry{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 6px rgba(22,35,58,.04);
+  }
+  .entry-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .entry-date{font-size:13px;color:var(--muted);font-weight:600}
+  .entry-valor{font-size:18px;font-weight:800;letter-spacing:-.3px}
+  .entry-meta{font-size:13px;color:var(--muted);margin-top:2px}
+  .entry-foot{display:flex;align-items:center;gap:14px;margin-top:9px}
+  .entry-foot .spacer{flex:1}
+  .chip{
+    font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;
+    background:var(--amber-bg);color:var(--amber);
+  }
+  .chip.pago{background:var(--green-bg);color:var(--green)}
+  .chip.parcial{background:#e4efff;color:var(--blue-d)}
+  .entry-pay{font-size:12.5px;font-weight:600;color:var(--green);margin-top:5px}
+  .entry-pay.partial{color:var(--amber)}
+  .link{font-size:12.5px;font-weight:600;color:var(--blue);padding:4px 0}
+  .link.danger{color:var(--red)}
+  .entry.done .entry-valor{color:var(--muted)}
+
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:26px 10px 14px;line-height:1.5}
+
+  details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-top:6px}
+  details summary{padding:13px 0;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details .tools{display:flex;flex-direction:column;gap:8px;padding:0 0 14px}
+  .tool-btn{height:44px;border-radius:11px;border:1px solid var(--line);background:#fbfdff;font-size:14px;font-weight:600;color:var(--ink)}
+  .tool-btn.danger{color:var(--red)}
+  .foot-note{text-align:center;font-size:11.5px;color:var(--muted);margin-top:16px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M11 29h18a7 7 0 0 0 .6-13.97A10 10 0 0 0 10 17.3 6 6 0 0 0 11 29Z" fill="#fff" stroke="#2f7df6" stroke-width="2.2" stroke-linejoin="round"/>
+      <rect x="15.4" y="15.5" width="2.4" height="7" rx="1.2" fill="#16233a"/>
+      <rect x="22.2" y="15.5" width="2.4" height="7" rx="1.2" fill="#16233a"/>
+    </svg>
+    <div>
+      <h1>Minhas diárias</h1>
+      <p>Conte os dias e veja quanto tem a receber</p>
+    </div>
+  </header>
+
+  <section class="total-card">
+    <div class="lbl">A receber</div>
+    <div class="big" id="totPend">R$ 0,00</div>
+    <div class="sub">
+      <span>Recebido: <b id="totPaid">R$ 0,00</b></span>
+      <span>Total: <b id="totAll">R$ 0,00</b></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="formTitle">Nova diária</h2>
+    <form id="form" autocomplete="off">
+      <div class="grid">
+        <fieldset>
+          <label for="fDate">Data</label>
+          <input type="date" id="fDate" required>
+        </fieldset>
+        <fieldset>
+          <label for="fQty">Quantidade de diárias</label>
+          <input type="text" id="fQty" inputmode="decimal" value="1" autocomplete="off">
+        </fieldset>
+      </div>
+      <fieldset class="mt">
+        <label for="fUnit">Valor da diária (R$)</label>
+        <input type="text" id="fUnit" inputmode="decimal" placeholder="Ex.: 120,00" autocomplete="off">
+      </fieldset>
+      <fieldset class="mt">
+        <label for="fPaid">Já recebido (R$)</label>
+        <input type="text" id="fPaid" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </fieldset>
+      <fieldset class="mt">
+        <label for="fNota">Obra / observação (opcional)</label>
+        <input type="text" id="fNota" maxlength="80" placeholder="Ex.: Obra Centro">
+      </fieldset>
+      <p class="preview">Total: <b id="previewTotal">R$ 0,00</b> • Falta: <b id="previewFalta">R$ 0,00</b></p>
+      <button type="submit" class="btn-primary" id="btnSubmit">Adicionar diária</button>
+      <button type="button" class="btn-ghost" id="btnCancel">Cancelar edição</button>
+    </form>
+  </section>
+
+  <div class="filters" id="filters">
+    <button data-f="todas" class="active">Todas</button>
+    <button data-f="pendente">A receber</button>
+    <button data-f="pago">Recebidas</button>
+  </div>
+
+  <div id="lista"></div>
+
+  <details>
+    <summary>Backup e ferramentas</summary>
+    <div class="tools">
+      <button class="tool-btn" id="btnExport">Baixar backup (JSON)</button>
+      <button class="tool-btn" id="btnImportTrigger">Restaurar backup</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button class="tool-btn danger" id="btnClear">Apagar tudo</button>
+    </div>
+  </details>
+
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "diarias-v1";
+  var MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  var money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+  var num1 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1});
+
+  var state = loadState();
+  var editingId = null;
+  var activeFilter = "todas";
+
+  function $(s){ return document.querySelector(s); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]; }); }
+  function parseNum(v){
+    var s = String(v).trim().replace(/[^\d.,-]/g, "");
+    if(s.indexOf(",") > -1 && s.indexOf(".") > -1){
+      s = s.replace(/\./g, "").replace(",", ".");
+    }else if(s.indexOf(",") > -1){
+      s = s.replace(",", ".");
+    }else if(/^\d{1,3}(\.\d{3})+$/.test(s)){
+      s = s.replace(/\./g, "");
+    }
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function numToInput(n){
+    var s = String(n);
+    return s.indexOf(".") > -1 ? s.replace(".", ",") : s;
+  }
+  function round2(n){ return Math.round(n * 100) / 100; }
+
+  function normalizeEntry(e){
+    if(!e || !e.date) return null;
+    var date = String(e.date).slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    var qty = Number(e.qty);
+    var unit = Number(e.unit);
+    var q = isFinite(qty) && qty > 0 ? qty : 1;
+    var u = isFinite(unit) && unit >= 0 ? unit : 0;
+    var total = round2(q * u);
+    var pv;
+    if(e.pagoValor != null && e.pagoValor !== "") pv = Number(e.pagoValor);
+    else pv = e.pago ? total : 0;
+    if(!isFinite(pv) || pv < 0) pv = 0;
+    if(pv > total) pv = total;
+    return {
+      id: e.id ? String(e.id) : uid(),
+      date: date,
+      qty: q,
+      unit: u,
+      nota: e.nota ? String(e.nota).slice(0,80) : "",
+      pagoValor: round2(pv)
+    };
+  }
+
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var s = JSON.parse(raw);
+        var entries = Array.isArray(s.entries) ? s.entries.map(normalizeEntry).filter(Boolean) : [];
+        var valor = Number(s.valor);
+        return { valor: isFinite(valor) && valor >= 0 ? valor : 120, entries: entries };
+      }
+    }catch(err){}
+    return { valor: 120, entries: [] };
+  }
+  function saveState(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch(err){ alert("Não consegui salvar no aparelho. Faça um backup pelo menu abaixo."); }
+  }
+
+  function todayISO(){
+    var d = new Date();
+    var m = String(d.getMonth()+1).padStart(2,"0");
+    var day = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function dateLabel(iso){
+    var p = iso.split("-");
+    return p[2] + "/" + p[1] + "/" + p[0];
+  }
+  function qtyLabel(q){
+    return num1.format(q) + (q === 1 ? " diária" : " diárias");
+  }
+  function totalOf(e){ return round2(e.qty * e.unit); }
+  function paidOf(e){ return round2(e.pagoValor || 0); }
+  function remainingOf(e){ return round2(Math.max(0, totalOf(e) - paidOf(e))); }
+  function isPaid(e){ return remainingOf(e) <= 0.004; }
+  function isPartial(e){ return !isPaid(e) && paidOf(e) > 0.004; }
+
+  function render(){
+    var pend = 0, paid = 0;
+    state.entries.forEach(function(e){
+      paid += paidOf(e);
+      pend += remainingOf(e);
+    });
+    $("#totPend").textContent = money.format(pend);
+    $("#totPaid").textContent = money.format(paid);
+    $("#totAll").textContent = money.format(pend + paid);
+
+    var list = state.entries.slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return a.id < b.id ? 1 : -1;
+    });
+    if(activeFilter === "pendente") list = list.filter(function(e){ return !isPaid(e); });
+    if(activeFilter === "pago") list = list.filter(function(e){ return isPaid(e); });
+
+    var wrap = $("#lista");
+    if(!list.length){
+      wrap.innerHTML = '<div class="empty">' + (
+        state.entries.length
+          ? "Nenhuma diária neste filtro."
+          : "Nenhuma diária ainda.<br>Adicione a primeira acima."
+      ) + "</div>";
+      return;
+    }
+
+    var groups = [], byKey = {};
+    list.forEach(function(e){
+      var k = e.date.slice(0,7);
+      if(!byKey[k]){ byKey[k] = { key:k, items:[], total:0, pend:0 }; groups.push(byKey[k]); }
+      byKey[k].items.push(e);
+      byKey[k].total += totalOf(e);
+      byKey[k].pend += remainingOf(e);
+    });
+
+    var html = "";
+    groups.forEach(function(g){
+      var y = g.key.slice(0,4), m = parseInt(g.key.slice(5,7),10) - 1;
+      var name = MONTHS[m] + " de " + y;
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+      html += '<div class="month"><div class="month-head"><span class="name">' + esc(name) + '</span>' +
+        '<span class="sum">' + money.format(g.total) +
+        (g.pend > 0 ? '<small>' + money.format(g.pend) + ' a receber</small>' : '') +
+        '</span></div>';
+      g.items.forEach(function(e){
+        var total = totalOf(e), pv = paidOf(e), rem = remainingOf(e);
+        var cls = isPaid(e) ? " done" : "";
+        var chipCls = isPaid(e) ? " pago" : (isPartial(e) ? " parcial" : "");
+        var chipTxt = isPaid(e) ? "Pago" : (isPartial(e) ? "Parcial" : "Pendente");
+        var payLine = "";
+        if(pv > 0.004){
+          payLine = '<div class="entry-pay' + (isPaid(e) ? '' : ' partial') + '">Recebido ' +
+            money.format(pv) + (isPaid(e) ? '' : ' • falta ' + money.format(rem)) + '</div>';
+        }
+        html += '<div class="entry' + cls + '">' +
+          '<div class="entry-head"><span class="entry-date">' + dateLabel(e.date) + '</span>' +
+          '<span class="entry-valor">' + money.format(total) + '</span></div>' +
+          '<div class="entry-meta">' + qtyLabel(e.qty) + ' • ' + money.format(e.unit) + '/dia' +
+          (e.nota ? ' • ' + esc(e.nota) : '') + '</div>' +
+          payLine +
+          '<div class="entry-foot">' +
+            '<button class="chip' + chipCls + '" data-act="toggle" data-id="' + e.id + '">' +
+              chipTxt + '</button>' +
+            '<span class="spacer"></span>' +
+            '<button class="link" data-act="edit" data-id="' + e.id + '">Editar</button>' +
+            '<button class="link danger" data-act="del" data-id="' + e.id + '">Excluir</button>' +
+          '</div></div>';
+      });
+      html += '</div>';
+    });
+    wrap.innerHTML = html;
+  }
+
+  function updatePreview(){
+    var q = parseNum($("#fQty").value);
+    var u = parseNum($("#fUnit").value);
+    var total = (q > 0 && u >= 0) ? round2(q * u) : 0;
+    var paid = parseNum($("#fPaid").value);
+    if(!isFinite(paid) || paid < 0) paid = 0;
+    if(paid > total) paid = total;
+    $("#previewTotal").textContent = money.format(total);
+    $("#previewFalta").textContent = money.format(round2(total - paid));
+  }
+
+  function resetForm(){
+    editingId = null;
+    $("#form").reset();
+    $("#fDate").value = todayISO();
+    $("#fQty").value = "1";
+    $("#fUnit").value = numToInput(state.valor);
+    $("#fPaid").value = "";
+    $("#fNota").value = "";
+    $("#formTitle").textContent = "Nova diária";
+    $("#btnSubmit").textContent = "Adicionar diária";
+    $("#btnCancel").classList.remove("show");
+    $("#fQty").closest(".card").scrollIntoView({behavior:"smooth", block:"start"});
+    updatePreview();
+  }
+
+  function startEdit(e){
+    editingId = e.id;
+    $("#fDate").value = e.date;
+    $("#fQty").value = numToInput(e.qty);
+    $("#fUnit").value = numToInput(e.unit);
+    $("#fPaid").value = e.pagoValor > 0 ? numToInput(e.pagoValor) : "";
+    $("#fNota").value = e.nota;
+    $("#formTitle").textContent = "Editar diária";
+    $("#btnSubmit").textContent = "Salvar alterações";
+    $("#btnCancel").classList.add("show");
+    $("#fQty").closest(".card").scrollIntoView({behavior:"smooth", block:"start"});
+    updatePreview();
+  }
+
+  $("#form").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var date = $("#fDate").value;
+    var qtyRaw = $("#fQty").value.trim();
+    var unitRaw = $("#fUnit").value.trim();
+    var paidRaw = $("#fPaid").value.trim();
+    var qty = parseNum(qtyRaw);
+    var unit = parseNum(unitRaw);
+    var paid = paidRaw ? parseNum(paidRaw) : 0;
+    var nota = $("#fNota").value.trim();
+
+    if(!date){ alert("Informe a data."); return; }
+    if(!qtyRaw || !(qty > 0)){ alert("Informe a quantidade de diárias."); return; }
+    if(!unitRaw || !(unit >= 0)){ alert("Informe o valor da diária."); return; }
+    if(paidRaw && (!isFinite(paid) || paid < 0)){ alert("Valor recebido inválido."); return; }
+    var total = round2(qty * unit);
+    if(paid > total + 0.004){
+      alert("O já recebido (" + money.format(paid) + ") é maior que o total (" + money.format(total) + ").");
+      return;
+    }
+    paid = round2(Math.min(paid, total));
+
+    state.valor = unit;
+
+    if(editingId){
+      var e = state.entries.filter(function(x){ return x.id === editingId; })[0];
+      if(e){ e.date = date; e.qty = qty; e.unit = unit; e.nota = nota; e.pagoValor = paid; }
+    }else{
+      state.entries.push({ id: uid(), date: date, qty: qty, unit: unit, nota: nota, pagoValor: paid });
+    }
+    saveState();
+    resetForm();
+    render();
+  });
+
+  $("#btnCancel").addEventListener("click", function(){ resetForm(); });
+  $("#fQty").addEventListener("input", updatePreview);
+  $("#fUnit").addEventListener("input", updatePreview);
+  $("#fPaid").addEventListener("input", updatePreview);
+
+  $("#filters").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-f]");
+    if(!b) return;
+    activeFilter = b.dataset.f;
+    Array.prototype.forEach.call(document.querySelectorAll("#filters button"), function(x){
+      x.classList.toggle("active", x === b);
+    });
+    render();
+  });
+
+  $("#lista").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-act]");
+    if(!b) return;
+    var id = b.dataset.id;
+    var act = b.dataset.act;
+    var e = state.entries.filter(function(x){ return x.id === id; })[0];
+    if(!e) return;
+    if(act === "toggle"){
+      e.pagoValor = isPaid(e) ? 0 : totalOf(e);
+      saveState();
+      render();
+    }else if(act === "edit"){
+      startEdit(e);
+    }else if(act === "del"){
+      if(confirm("Excluir a diária de " + dateLabel(e.date) + "?")){
+        state.entries = state.entries.filter(function(x){ return x.id !== id; });
+        if(editingId === id) resetForm();
+        saveState();
+        render();
+      }
+    }
+  });
+
+  $("#btnExport").addEventListener("click", function(){
+    var name = "diarias-backup-" + todayISO() + ".json";
+    var text = JSON.stringify(state, null, 2);
+    if(window.AndroidApp && window.AndroidApp.saveBackup){
+      window.AndroidApp.saveBackup(name, text);
+      return;
+    }
+    var blob = new Blob([text], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+  });
+
+  $("#btnImportTrigger").addEventListener("click", function(){ $("#importFile").click(); });
+  $("#importFile").addEventListener("change", function(ev){
+    var f = ev.target.files && ev.target.files[0];
+    if(!f) return;
+    f.text().then(function(txt){
+      try{
+        var data = JSON.parse(txt);
+        if(!data || !Array.isArray(data.entries)) throw new Error("bad");
+        if(!confirm("Substituir os dados atuais pelo backup?")) return;
+        state = {
+          valor: Number(data.valor) >= 0 ? Number(data.valor) : 120,
+          entries: data.entries.map(normalizeEntry).filter(Boolean)
+        };
+        saveState();
+        resetForm();
+        render();
+        alert("Backup restaurado.");
+      }catch(err){
+        alert("Arquivo de backup inválido.");
+      }
+    });
+    ev.target.value = "";
+  });
+
+  $("#btnClear").addEventListener("click", function(){
+    if(!state.entries.length){ alert("Não há diárias para apagar."); return; }
+    if(confirm("Apagar TODAS as diárias? Isso não pode ser desfeito. Sugestão: baixe um backup antes.")){
+      state.entries = [];
+      saveState();
+      resetForm();
+      render();
+    }
+  });
+
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape" && editingId) resetForm();
+  });
+
+  $("#fDate").value = todayISO();
+  $("#fUnit").value = numToInput(state.valor);
+  updatePreview();
+  render();
+})();
+</script>
+</body>
+</html>

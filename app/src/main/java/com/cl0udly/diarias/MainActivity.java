@@ -1,0 +1,140 @@
+package com.cl0udly.diarias;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+
+    private static final int REQ_CREATE_BACKUP = 4101;
+    private static final int REQ_OPEN_BACKUP = 4102;
+
+    private WebView web;
+    private String pendingContent;
+    private ValueCallback<Uri[]> pendingOpen;
+
+    @SuppressLint("SetJavaScriptEnabled")
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        web.setBackgroundColor(0xFFEEF4FB);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setWebViewClient(new WebViewClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (pendingOpen != null) {
+                    pendingOpen.onReceiveValue(null);
+                }
+                pendingOpen = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_MIME_TYPES,
+                        new String[]{"application/json", "text/plain", "application/octet-stream"});
+                try {
+                    startActivityForResult(Intent.createChooser(intent, "Escolher backup"), REQ_OPEN_BACKUP);
+                    return true;
+                } catch (Exception e) {
+                    pendingOpen = null;
+                    return false;
+                }
+            }
+        });
+        web.addJavascriptInterface(new BackupBridge(), "AndroidApp");
+        web.loadUrl("file:///android_asset/index.html");
+        setContentView(web);
+    }
+
+    public class BackupBridge {
+        @JavascriptInterface
+        public void saveBackup(final String filename, final String content) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_TITLE, filename);
+                    pendingContent = content;
+                    try {
+                        startActivityForResult(intent, REQ_CREATE_BACKUP);
+                    } catch (Exception e) {
+                        pendingContent = null;
+                        Toast.makeText(MainActivity.this, "Não foi possível salvar o backup.", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQ_CREATE_BACKUP) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingContent != null) {
+                Uri uri = data.getData();
+                try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (out != null) {
+                        out.write(pendingContent.getBytes(StandardCharsets.UTF_8));
+                        Toast.makeText(this, "Backup salvo.", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(this, "Falha ao salvar o backup.", Toast.LENGTH_SHORT).show();
+                }
+            }
+            pendingContent = null;
+        } else if (requestCode == REQ_OPEN_BACKUP) {
+            if (pendingOpen != null) {
+                Uri[] result = null;
+                if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                    result = new Uri[]{data.getData()};
+                }
+                pendingOpen.onReceiveValue(result);
+                pendingOpen = null;
+            }
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+}
