@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'self'">
 <meta name="theme-color" content="#2f7df6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -371,7 +372,7 @@
     </div>
   </details>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.2</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.2.1</p>
 </div>
 
 <nav class="hotbar" id="hotbar" aria-label="Navegação principal">
@@ -466,6 +467,11 @@
   "use strict";
   var KEY = "diarias-v1";
   var THEME_KEY = "diarias-theme";
+  var MIN_DATE = "2000-01-01";
+  var MAX_DATE = "2100-12-31";
+  var MAX_QTY = 366;
+  var MAX_UNIT = 100000;
+  var MAX_ENTRIES = 10000;
   var MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   var SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
   var PALETTES = ["azul","verde","roxo","laranja","rosa"];
@@ -502,27 +508,56 @@
   }
   function round2(n){ return Math.round(n * 100) / 100; }
 
+  function validDateStr(s){
+    if(!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    if(s < MIN_DATE || s > MAX_DATE) return false;
+    var p = s.split("-");
+    var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+  function safeId(id){
+    var s = id != null ? String(id) : "";
+    return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : null;
+  }
+  function dedupeIds(list){
+    var seen = {};
+    list.forEach(function(e){
+      if(!e) return;
+      var id = safeId(e.id);
+      if(!id || seen[id]){
+        do{ id = uid(); }while(seen[id]);
+        e.id = id;
+      }
+      seen[e.id] = true;
+    });
+    return list;
+  }
+
   function normalizeEntry(e){
-    if(!e || !e.date) return null;
-    var date = String(e.date).slice(0,10);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    if(!e || typeof e !== "object") return null;
+    var date = String(e.date == null ? "" : e.date).trim().slice(0, 10);
+    if(!validDateStr(date)) return null;
     var qty = Number(e.qty);
     var unit = Number(e.unit);
-    var q = isFinite(qty) && qty > 0 ? qty : 1;
-    var u = isFinite(unit) && unit >= 0 ? unit : 0;
-    var total = round2(q * u);
+    if(!isFinite(qty) || !(qty > 0) || qty > MAX_QTY) return null;
+    if(!isFinite(unit) || unit < 0 || unit > MAX_UNIT) return null;
+    var total = round2(qty * unit);
     var pv;
-    if(e.pagoValor != null && e.pagoValor !== "") pv = Number(e.pagoValor);
-    else pv = e.pago ? total : 0;
-    if(!isFinite(pv) || pv < 0) pv = 0;
-    if(pv > total) pv = total;
+    if(e.pagoValor != null && e.pagoValor !== ""){
+      pv = Number(e.pagoValor);
+      if(!isFinite(pv) || pv < 0 || pv > total + 0.004) return null;
+    }else{
+      pv = e.pago ? total : 0;
+    }
+    var sid = safeId(e.id);
     return {
-      id: e.id ? String(e.id) : uid(),
+      id: sid || uid(),
       date: date,
-      qty: q,
-      unit: u,
-      nota: e.nota ? String(e.nota).slice(0,80) : "",
-      pagoValor: round2(pv)
+      qty: qty,
+      unit: unit,
+      nota: e.nota ? String(e.nota).slice(0, 80) : "",
+      pagoValor: round2(Math.min(pv, total))
     };
   }
 
@@ -531,16 +566,16 @@
       var raw = localStorage.getItem(KEY);
       if(raw){
         var s = JSON.parse(raw);
-        var entries = Array.isArray(s.entries) ? s.entries.map(normalizeEntry).filter(Boolean) : [];
+        var entries = Array.isArray(s.entries) ? dedupeIds(s.entries.slice(0, MAX_ENTRIES).map(normalizeEntry).filter(Boolean)) : [];
         var valor = Number(s.valor);
-        return { valor: isFinite(valor) && valor >= 0 ? valor : 120, entries: entries };
+        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries };
       }
     }catch(err){}
     return { valor: 120, entries: [] };
   }
   function saveState(){
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); }
-    catch(err){ alert("Não consegui salvar no aparelho. Faça um backup pelo menu abaixo."); }
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    catch(err){ alert("Não consegui salvar no aparelho. Faça um backup pelo menu abaixo."); return false; }
   }
 
   function loadTheme(){
@@ -680,9 +715,9 @@
           '<div class="entry-foot">' +
             '<span class="chip' + chipCls + '">' + chipTxt + '</span>' +
             '<span class="spacer"></span>' +
-            (!isPaid(e) ? '<button class="link pay" data-act="pay" data-id="' + e.id + '">+ Receb</button>' : '') +
-            '<button class="link" data-act="edit" data-id="' + e.id + '">Editar</button>' +
-            '<button class="link danger" data-act="del" data-id="' + e.id + '">Excluir</button>' +
+            (!isPaid(e) ? '<button class="link pay" data-act="pay" data-id="' + esc(e.id) + '">+ Receb</button>' : '') +
+            '<button class="link" data-act="edit" data-id="' + esc(e.id) + '">Editar</button>' +
+            '<button class="link danger" data-act="del" data-id="' + esc(e.id) + '">Excluir</button>' +
           '</div></div>';
       });
       html += '</div>';
@@ -821,7 +856,7 @@
   var AI_HELP = "Posso calcular a partir das suas diárias: total, recebido, a receber, quantidade, média por diária, resumo do mês e simulações.\nExemplos:\n• Quanto tenho a receber?\n• Quanto ganhei em novembro?\n• Média por diária\n• Simular 5 diárias a 150";
   var MONTH_NAMES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   var MONTH_WORDS = [
-    ["janeiro",0],["fevereiro",1],["março",2],["abril",3],["maio",4],["junho",5],
+    ["janeiro",0],["fevereiro",1],["marco",2],["abril",3],["maio",4],["junho",5],
     ["julho",6],["agosto",7],["setembro",8],["outubro",9],["novembro",10],["dezembro",11],
     ["jan",0],["fev",1],["mar",2],["abr",3],["mai",4],["jun",5],
     ["jul",6],["ago",7],["set",8],["out",9],["nov",10],["dez",11]
@@ -857,7 +892,7 @@
     var year = ym ? Number(ym[1]) : null;
     for(var i = 0; i < MONTH_WORDS.length; i++){
       var w = MONTH_WORDS[i];
-      if(new RegExp("\\b" + w[0] + "\\b").test(t)){
+      if(new RegExp("\\b" + aiNormalize(w[0]) + "\\b").test(t)){
         return aiMonthPeriod(year != null ? year : aiBestYearForMonth(w[1]), w[1]);
       }
     }
@@ -902,26 +937,28 @@
   function aiSimulation(t){
     var looksSim = /\b(simul\w*|se eu|fizer|fizesse|trabalhar|ganharia|quanto daria)\b/.test(t);
     if(!looksSim && !/\bdiarias?\b/.test(t)) return null;
-    var nums = t.match(/\d+(?:[.,]\d+)?/g);
+    var AI_NUM = "(?:\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?)";
+    var nums = t.match(new RegExp(AI_NUM, "g"));
     if(!nums || !nums.length) return null;
     var qty = null, unit = null;
-    var m1 = t.match(/(\d+(?:[.,]\d+)?)\s*(?:diarias?|dias?)\s*(?:a|por|x|de)\s*(?:r\$\s*)?(\d+(?:[.,]\d+)?)/);
+    var m1 = t.match(new RegExp("(" + AI_NUM + ")\\s*(?:diarias?|dias?)\\s*(?:a|por|x|de)\\s*(?:r\\$\\s*)?(" + AI_NUM + ")"));
     if(m1){
       qty = parseNum(m1[1]);
       unit = parseNum(m1[2]);
     }
     if(qty == null){
-      var m2 = t.match(/(\d+(?:[.,]\d+)?)\s*x\s*(?:r\$\s*)?(\d+(?:[.,]\d+)?)/);
+      var m2 = t.match(new RegExp("(" + AI_NUM + ")\\s*x\\s*(?:r\\$\\s*)?(" + AI_NUM + ")"));
       if(m2){
         qty = parseNum(m2[1]);
         unit = parseNum(m2[2]);
       }
     }
     if(qty == null){
-      var m3 = t.match(/(\d+(?:[.,]\d+)?)\s*(?:diarias?|dias?)/);
+      var m3 = t.match(new RegExp("(" + AI_NUM + ")\\s*(?:diarias?|dias?)"));
       if(m3) qty = parseNum(m3[1]);
     }
-    if(qty == null || !(qty > 0)) return null;
+    if(qty == null || !(qty > 0) || qty > MAX_QTY) return null;
+    if(unit != null && (!isFinite(unit) || unit < 0 || unit > MAX_UNIT)) return null;
     var explicitUnit = unit != null && isFinite(unit) && unit >= 0;
     if(!explicitUnit) unit = Number(state.valor) || 0;
     return { qty: qty, unit: unit, total: round2(qty * unit), explicitUnit: explicitUnit };
@@ -1023,7 +1060,7 @@
   function updatePreview(){
     var q = parseNum($("#fQty").value);
     var u = parseNum($("#fUnit").value);
-    var total = (q > 0 && u >= 0) ? round2(q * u) : 0;
+    var total = (q > 0 && q <= MAX_QTY && u >= 0 && u <= MAX_UNIT) ? round2(q * u) : 0;
     var paid = parseNum($("#fPaid").value);
     if(!isFinite(paid) || paid < 0) paid = 0;
     if(paid > total) paid = total;
@@ -1084,8 +1121,13 @@
       $("#payHint").textContent = "O restante é " + money.format(rem) + ".";
       return false;
     }
+    var oldPv = paidOf(e);
     e.pagoValor = round2(Math.min(totalOf(e), paidOf(e) + value));
-    saveState();
+    if(!saveState()){
+      e.pagoValor = oldPv;
+      render();
+      return false;
+    }
     closePay();
     render();
     toast("Recebimento de " + money.format(value) + " adicionado.");
@@ -1103,9 +1145,9 @@
     var paid = paidRaw ? parseNum(paidRaw) : 0;
     var nota = $("#fNota").value.trim();
 
-    if(!date){ alert("Informe a data."); return; }
-    if(!qtyRaw || !(qty > 0)){ alert("Informe a quantidade de diárias."); return; }
-    if(!unitRaw || !(unit >= 0)){ alert("Informe o valor da diária."); return; }
+    if(!validDateStr(date)){ alert("Data inválida. Use uma data entre 01/01/2000 e 31/12/2100."); return; }
+    if(!qtyRaw || !(qty > 0) || qty > MAX_QTY){ alert("Informe a quantidade de diárias (máximo de 366 por lançamento)."); return; }
+    if(!unitRaw || !(unit >= 0) || unit > MAX_UNIT){ alert("Informe o valor da diária (máximo de R$ 100.000,00)."); return; }
     if(paidRaw && (!isFinite(paid) || paid < 0)){ alert("Valor recebido inválido."); return; }
     var total = round2(qty * unit);
     if(paid > total + 0.004){
@@ -1114,6 +1156,7 @@
     }
     paid = round2(Math.min(paid, total));
 
+    var snapshot = JSON.stringify(state);
     state.valor = unit;
 
     if(editingId){
@@ -1122,7 +1165,11 @@
     }else{
       state.entries.push({ id: uid(), date: date, qty: qty, unit: unit, nota: nota, pagoValor: paid });
     }
-    saveState();
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      render();
+      return;
+    }
     resetForm();
     render();
   });
@@ -1155,9 +1202,18 @@
       startEdit(e);
     }else if(act === "del"){
       if(confirm("Excluir a diária de " + dateLabel(e.date) + "?")){
-        state.entries = state.entries.filter(function(x){ return x.id !== id; });
+        var idx = -1;
+        for(var i = 0; i < state.entries.length; i++){
+          if(state.entries[i].id === id){ idx = i; break; }
+        }
+        if(idx < 0) return;
+        var removed = state.entries.splice(idx, 1)[0];
+        if(!saveState()){
+          state.entries.splice(idx, 0, removed);
+          render();
+          return;
+        }
         if(editingId === id) resetForm();
-        saveState();
         render();
       }
     }
@@ -1279,19 +1335,31 @@
     if(!f) return;
     f.text().then(function(txt){
       try{
+        if(String(txt).length > 2000000) throw new Error("bad");
         var data = JSON.parse(txt);
-        if(!data || !Array.isArray(data.entries)) throw new Error("bad");
-        if(!confirm("Substituir os dados atuais pelo backup?")) return;
-        state = {
-          valor: Number(data.valor) >= 0 ? Number(data.valor) : 120,
-          entries: data.entries.map(normalizeEntry).filter(Boolean)
+        if(!data || !Array.isArray(data.entries) || !data.entries.length || data.entries.length > MAX_ENTRIES) throw new Error("bad");
+        var mapped = data.entries.map(normalizeEntry);
+        for(var i = 0; i < mapped.length; i++){
+          if(!mapped[i]) throw new Error("bad-entry");
+        }
+        var valor = Number(data.valor);
+        var next = {
+          valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120,
+          entries: dedupeIds(mapped)
         };
-        saveState();
+        if(!confirm("Substituir os dados atuais pelo backup?")) return;
+        var oldState = state;
+        state = next;
+        if(!saveState()){
+          state = oldState;
+          render();
+          return;
+        }
         resetForm();
         render();
         alert("Backup restaurado.");
       }catch(err){
-        alert("Arquivo de backup inválido.");
+        alert("Arquivo de backup inválido. Seus dados atuais não foram alterados.");
       }
     });
     ev.target.value = "";
@@ -1300,8 +1368,13 @@
   $("#btnClear").addEventListener("click", function(){
     if(!state.entries.length){ alert("Não há diárias para apagar."); return; }
     if(confirm("Apagar TODAS as diárias? Isso não pode ser desfeito. Sugestão: baixe um backup antes.")){
+      var oldEntries = state.entries;
       state.entries = [];
-      saveState();
+      if(!saveState()){
+        state.entries = oldEntries;
+        render();
+        return;
+      }
       resetForm();
       render();
     }
