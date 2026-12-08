@@ -227,6 +227,29 @@
   .modal-actions .tool-btn{height:46px}
   .pay-all{display:block;width:100%;text-align:center;margin-top:10px;color:var(--ok)}
 
+  .fab{
+    position:fixed;right:calc(18px + env(safe-area-inset-right));
+    bottom:calc(22px + env(safe-area-inset-bottom));
+    width:56px;height:56px;border-radius:18px;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;z-index:40;
+    box-shadow:0 10px 26px rgba(15,30,60,.32);transition:transform .08s;
+  }
+  .fab:active{transform:scale(.95)}
+  .fab svg{width:26px;height:26px}
+
+  .ai-chat{overflow-y:auto;min-height:170px;max-height:44vh;padding:4px 2px 8px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:86%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;word-wrap:break-word}
+  .msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
+  .msg.bot{align-self:flex-start;background:var(--input);border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:5px}
+  .ai-chips{display:flex;gap:7px;overflow-x:auto;padding:9px 0 10px;scrollbar-width:none}
+  .ai-chips::-webkit-scrollbar{display:none}
+  .ai-chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:600;padding:7px 11px;border-radius:999px}
+  .ai-form{display:flex;gap:8px;align-items:center}
+  .ai-form input{flex:1;border-radius:12px;padding:11px 13px;font-size:15px}
+  .ai-send{flex:none;width:46px;height:46px;border-radius:13px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
+  .ai-send svg{width:20px;height:20px}
+  .ai-note{margin:8px 2px 0;font-size:11px;color:var(--muted);text-align:center}
+
   .toast{
     position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
     transform:translate(-50%,12px);background:var(--ink);color:var(--bg);
@@ -329,7 +352,37 @@
     </div>
   </details>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.2</p>
+</div>
+
+<button type="button" class="fab" id="btnAI" aria-label="Abrir assistente de cálculos">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="M18.5 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z"/></svg>
+</button>
+
+<div class="modal-backdrop" id="aiModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="modal-head">
+      <h3 id="aiTitle">Assistente</h3>
+      <button type="button" class="icon-btn mini" id="aiClose" aria-label="Fechar assistente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub">Cálculos feitos no aparelho, sem internet</p>
+    <div class="ai-chat" id="aiChat" role="log" aria-live="polite"></div>
+    <div class="ai-chips" id="aiChips">
+      <button type="button" data-q="Resumo deste mês">Resumo do mês</button>
+      <button type="button" data-q="Quanto tenho a receber?">A receber</button>
+      <button type="button" data-q="Qual minha média por diária?">Média</button>
+      <button type="button" data-q="Simular 5 diárias a 150">Simular</button>
+    </div>
+    <form class="ai-form" id="aiForm">
+      <input type="text" id="aiInput" placeholder="Ex.: quanto ganhei em novembro?" autocomplete="off" maxlength="140">
+      <button type="submit" class="ai-send" id="aiSend" aria-label="Enviar pergunta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>
+      </button>
+    </form>
+    <p class="ai-note">Assistente local: usa apenas os dados das suas diárias.</p>
+  </div>
 </div>
 
 <div class="modal-backdrop" id="configModal">
@@ -695,6 +748,208 @@
     $("#chart").innerHTML = s.join("");
   }
 
+  var AI_HELP = "Posso calcular a partir das suas diárias: total, recebido, a receber, quantidade, média por diária, resumo do mês e simulações.\nExemplos:\n• Quanto tenho a receber?\n• Quanto ganhei em novembro?\n• Média por diária\n• Simular 5 diárias a 150";
+  var MONTH_NAMES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  var MONTH_WORDS = [
+    ["janeiro",0],["fevereiro",1],["março",2],["abril",3],["maio",4],["junho",5],
+    ["julho",6],["agosto",7],["setembro",8],["outubro",9],["novembro",10],["dezembro",11],
+    ["jan",0],["fev",1],["mar",2],["abr",3],["mai",4],["jun",5],
+    ["jul",6],["ago",7],["set",8],["out",9],["nov",10],["dez",11]
+  ];
+
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function qtyText(q){ return num1.format(q) + (q === 1 ? " diária" : " diárias"); }
+  function aiNormalize(s){
+    return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function aiMonthPeriod(y, m){
+    return {
+      kind: "month", year: y, month: m,
+      key: y + "-" + String(m + 1).padStart(2, "0"),
+      label: " em " + MONTH_NAMES[m] + " de " + y
+    };
+  }
+  function aiBestYearForMonth(m){
+    var years = {};
+    state.entries.forEach(function(e){
+      if(parseInt(e.date.slice(5, 7), 10) - 1 === m) years[e.date.slice(0, 4)] = true;
+    });
+    var list = Object.keys(years).sort(function(a, b){ return Number(b) - Number(a); });
+    return list.length ? Number(list[0]) : new Date().getFullYear();
+  }
+  function aiPeriod(t){
+    var now = new Date();
+    if(/\b(mes passado|mes anterior)\b/.test(t)){
+      var d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      return aiMonthPeriod(d.getFullYear(), d.getMonth());
+    }
+    var ym = t.match(/\b(20\d{2})\b/);
+    var year = ym ? Number(ym[1]) : null;
+    for(var i = 0; i < MONTH_WORDS.length; i++){
+      var w = MONTH_WORDS[i];
+      if(new RegExp("\\b" + w[0] + "\\b").test(t)){
+        return aiMonthPeriod(year != null ? year : aiBestYearForMonth(w[1]), w[1]);
+      }
+    }
+    if(/\b(mes atual|este mes|esse mes|deste mes|desse mes|neste mes|nesse mes)\b/.test(t)){
+      return aiMonthPeriod(now.getFullYear(), now.getMonth());
+    }
+    if(/\b(ano passado)\b/.test(t)){
+      return { kind: "year", year: now.getFullYear() - 1, label: " em " + (now.getFullYear() - 1) };
+    }
+    if(/\b(este ano|esse ano|deste ano|ano atual|neste ano|nesse ano)\b/.test(t)){
+      return { kind: "year", year: now.getFullYear(), label: " em " + now.getFullYear() };
+    }
+    if(year != null) return { kind: "year", year: year, label: " em " + year };
+    return { kind: "all", label: " no total" };
+  }
+  function aiEntries(p){
+    if(p.kind === "all") return state.entries;
+    if(p.kind === "year"){
+      return state.entries.filter(function(e){ return e.date.slice(0, 4) === String(p.year); });
+    }
+    return state.entries.filter(function(e){ return e.date.slice(0, 7) === p.key; });
+  }
+  function aiAgg(list){
+    var o = { total: 0, paid: 0, pend: 0, qty: 0, count: list.length };
+    list.forEach(function(e){
+      o.total += totalOf(e);
+      o.paid += paidOf(e);
+      o.pend += remainingOf(e);
+      o.qty += e.qty;
+    });
+    o.total = round2(o.total);
+    o.paid = round2(o.paid);
+    o.pend = round2(o.pend);
+    o.qty = round2(o.qty);
+    return o;
+  }
+  function aiSummary(p, a){
+    if(!a.count) return "Ainda não há diárias" + p.label + ".";
+    return cap(p.label.trim()) + " você tem " + money.format(a.total) + " em " + qtyText(a.qty) +
+      " — " + money.format(a.paid) + " recebido e " + money.format(a.pend) + " a receber.";
+  }
+  function aiSimulation(t){
+    var looksSim = /\b(simul\w*|se eu|fizer|fizesse|trabalhar|ganharia|quanto daria)\b/.test(t);
+    if(!looksSim && !/\bdiarias?\b/.test(t)) return null;
+    var nums = t.match(/\d+(?:[.,]\d+)?/g);
+    if(!nums || !nums.length) return null;
+    var qty = null, unit = null;
+    var m1 = t.match(/(\d+(?:[.,]\d+)?)\s*(?:diarias?|dias?)\s*(?:a|por|x|de)\s*(?:r\$\s*)?(\d+(?:[.,]\d+)?)/);
+    if(m1){
+      qty = parseNum(m1[1]);
+      unit = parseNum(m1[2]);
+    }
+    if(qty == null){
+      var m2 = t.match(/(\d+(?:[.,]\d+)?)\s*x\s*(?:r\$\s*)?(\d+(?:[.,]\d+)?)/);
+      if(m2){
+        qty = parseNum(m2[1]);
+        unit = parseNum(m2[2]);
+      }
+    }
+    if(qty == null){
+      var m3 = t.match(/(\d+(?:[.,]\d+)?)\s*(?:diarias?|dias?)/);
+      if(m3) qty = parseNum(m3[1]);
+    }
+    if(qty == null || !(qty > 0)) return null;
+    var explicitUnit = unit != null && isFinite(unit) && unit >= 0;
+    if(!explicitUnit) unit = Number(state.valor) || 0;
+    return { qty: qty, unit: unit, total: round2(qty * unit), explicitUnit: explicitUnit };
+  }
+  function aiAnswer(q){
+    var t = aiNormalize(q);
+    if(!t.trim()) return "Escreva uma pergunta.";
+    if(/^(oi|ola|e ai|bom dia|boa tarde|boa noite)\b/.test(t) ||
+       /\b(ajuda|o que voce faz|o que voce pode|como funciona|o que posso)\b/.test(t)){
+      return "Olá! " + AI_HELP;
+    }
+
+    var p = aiPeriod(t);
+    var list = aiEntries(p);
+    var a = aiAgg(list);
+
+    if(/\b(resumo|situacao|como estou|como esta)\b/.test(t)){
+      if(p.kind === "all"){
+        var now = new Date();
+        p = aiMonthPeriod(now.getFullYear(), now.getMonth());
+        list = aiEntries(p);
+        a = aiAgg(list);
+      }
+      return aiSummary(p, a);
+    }
+
+    var sim = aiSimulation(t);
+    if(sim){
+      var msg = qtyText(sim.qty) + " × " + money.format(sim.unit) + " = " + money.format(sim.total) + ".";
+      if(a.pend > 0.004){
+        msg += "\nSomando ao que falta receber (" + money.format(a.pend) + "), ficaria " + money.format(round2(a.pend + sim.total)) + ".";
+      }
+      if(!sim.explicitUnit){
+        msg += "\nUsei sua diária padrão de " + money.format(sim.unit) + ".";
+      }
+      return msg;
+    }
+
+    if(/\bmedia\b/.test(t)){
+      if(a.qty <= 0) return "Ainda não há diárias" + p.label + ".";
+      return "Sua média é " + money.format(round2(a.total / a.qty)) + " por diária" + p.label + " (" + qtyText(a.qty) + ").";
+    }
+    if(/\b(quantas|quantos)\b/.test(t) && /\b(diarias?|dias?)\b/.test(t)){
+      if(!a.count) return "Nenhuma diária" + p.label + ".";
+      return "Você registrou " + qtyText(a.qty) + p.label + " em " + a.count + (a.count === 1 ? " lançamento." : " lançamentos.");
+    }
+    if(/\b(quais|quem|lista|listar|pendentes?)\b/.test(t) &&
+       /\b(pendentes?|a receber|falta|receber|devendo)\b/.test(t)){
+      var pend = list.filter(function(e){ return remainingOf(e) > 0.004; })
+        .sort(function(x, y){ return x.date < y.date ? 1 : -1; });
+      if(!pend.length) return "Não há nada pendente" + p.label + ". Tudo recebido!";
+      var lines = pend.slice(0, 5).map(function(e){
+        return dateLabel(e.date) + " — " + money.format(totalOf(e)) + " (falta " + money.format(remainingOf(e)) + ")";
+      });
+      var extra = pend.length > 5 ? "\n… e mais " + (pend.length - 5) + "." : "";
+      return "Pendências" + p.label + ": " + money.format(a.pend) + "\n" + lines.join("\n") + extra;
+    }
+    if(/\b(recebi|recebido|recebimentos?|entrou)\b/.test(t)){
+      var out = "Você já recebeu " + money.format(a.paid) + p.label + ".";
+      if(a.pend > 0.004) out += " Ainda falta " + money.format(a.pend) + ".";
+      else out += " Está tudo recebido.";
+      return out;
+    }
+    if(/\b(falta|a receber|pendentes?|restante|devendo|nao recebi)\b/.test(t)){
+      if(a.pend <= 0.004){
+        return "Não falta nada" + p.label + ". Já recebeu " + money.format(a.paid) + " de " + money.format(a.total) + ".";
+      }
+      return "Falta receber " + money.format(a.pend) + p.label + ". Já entrou " + money.format(a.paid) + " de " + money.format(a.total) + ".";
+    }
+    if(/\b(quanto|total|ganhei|fiz|renda|valeu)\b/.test(t)){
+      if(a.count === 0) return "Nenhuma diária" + p.label + ". Adicione uma para eu calcular.";
+      if(p.kind === "all"){
+        return "No total você tem " + money.format(a.total) + " em " + qtyText(a.qty) +
+          " — " + money.format(a.paid) + " recebido e " + money.format(a.pend) + " a receber.";
+      }
+      return aiSummary(p, a);
+    }
+    if(p.kind !== "all") return aiSummary(p, a);
+    return "Não entendi essa. " + AI_HELP;
+  }
+
+  var aiChat = $("#aiChat");
+  var aiGreeted = false;
+  function aiBubble(role, text){
+    aiChat.innerHTML += '<div class="msg ' + role + '">' + esc(text).replace(/\n/g, "<br>") + '</div>';
+    aiChat.scrollTop = 999999;
+  }
+  function aiAsk(text){
+    text = String(text == null ? "" : text).trim();
+    if(!text) return;
+    aiBubble("user", text);
+    var answer;
+    try{ answer = aiAnswer(text); }
+    catch(err){ answer = "Não consegui calcular isso. Tente reformular a pergunta."; }
+    aiBubble("bot", answer);
+  }
+  function closeAI(){ $("#aiModal").classList.remove("open"); }
+
   function updatePreview(){
     var q = parseNum($("#fQty").value);
     var u = parseNum($("#fUnit").value);
@@ -884,6 +1139,28 @@
   $("#configModal").addEventListener("click", function(ev){
     if(ev.target === $("#configModal")) closeConfig();
   });
+  $("#btnAI").addEventListener("click", function(){
+    if(!aiGreeted){
+      aiGreeted = true;
+      aiBubble("bot", "Olá! Sou o assistente de cálculos. " + AI_HELP);
+    }
+    $("#aiModal").classList.add("open");
+    try{ $("#aiInput").focus(); }catch(err){}
+  });
+  $("#aiClose").addEventListener("click", closeAI);
+  $("#aiModal").addEventListener("click", function(ev){
+    if(ev.target === $("#aiModal")) closeAI();
+  });
+  $("#aiForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var v = $("#aiInput").value;
+    $("#aiInput").value = "";
+    aiAsk(v);
+  });
+  $("#aiChips").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-q]");
+    if(b) aiAsk(b.dataset.q);
+  });
   if(window.matchMedia){
     try{
       var mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -948,6 +1225,7 @@
     if(ev.key === "Escape"){
       if($("#payModal").classList.contains("open")) closePay();
       else if($("#configModal").classList.contains("open")) closeConfig();
+      else if($("#aiModal").classList.contains("open")) closeAI();
       else if(editingId) resetForm();
     }
   });
