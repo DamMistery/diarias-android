@@ -191,6 +191,35 @@
   .graf-row .mt2 .pend{color:var(--warn);font-weight:700}
   .graf-row .vl{font-size:15px;font-weight:800;white-space:nowrap}
 
+  .btn-recebi{margin-top:12px;width:100%;height:46px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:15px;font-weight:700}
+  .btn-recebi:active{transform:scale(.985)}
+
+  .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .cal-head h2{flex:1;text-align:center;margin:0;font-size:16px;text-transform:capitalize}
+  .cal-today-row{display:flex;justify-content:center;margin:2px 0 8px}
+  .cal-today{width:auto;padding:0 16px;height:36px;font-size:13px}
+  .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-week span{text-align:center;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;padding:4px 0 2px}
+  .cal-day{position:relative;min-height:54px;border:1px solid var(--line);background:var(--input);border-radius:10px;display:flex;flex-direction:column;align-items:center;padding:5px 1px 4px;color:var(--ink)}
+  .cal-day .dnum{font-size:13px;font-weight:700;line-height:1.15}
+  .cal-day .damt{font-size:9.5px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;max-width:100%}
+  .cal-day .cdot{width:7px;height:7px;border-radius:50%;margin-top:3px;background:var(--warn)}
+  .cal-day.st-paid .cdot{background:var(--ok)}
+  .cal-day.st-partial .cdot{background:var(--warn)}
+  .cal-day.st-pend .cdot{background:var(--red)}
+  .cal-day.other{opacity:.35}
+  .cal-day.today{box-shadow:inset 0 0 0 2px var(--ink)}
+  .cal-day.selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);background:var(--card)}
+  .cal-day.selected.today{box-shadow:0 0 0 2px var(--accent-soft),inset 0 0 0 2px var(--ink)}
+  .cal-day.planned{border-style:dashed}
+  .cal-day.planned .damt{color:var(--accent)}
+  .cal-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px}
+  .cal-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+  .cal-sel{font-size:15px;font-weight:750;margin:0 0 4px;text-transform:capitalize}
+  .cal-actions{display:flex;gap:8px;margin-top:12px}
+  .cal-actions .btn-primary{margin-top:0;flex:1;height:48px;font-size:14px}
+  .cal-actions .tool-btn{flex:1;height:48px}
+
   .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:var(--input);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
   .seg button{padding:9px 4px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
   .seg button.active{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
@@ -301,6 +330,7 @@
       <span>Recebido: <b id="totPaid">R$ 0,00</b></span>
       <span>Total: <b id="totAll">R$ 0,00</b></span>
     </div>
+    <button type="button" class="btn-recebi" id="btnRecebi">Recebi um valor</button>
   </section>
 
   <section class="card">
@@ -344,6 +374,37 @@
   <div id="lista">  </div>
   </section><!-- fecha mainDash -->
 
+  <section id="mainCal" style="display:none">
+  <section class="card">
+    <div class="cal-head">
+      <button type="button" class="icon-btn mini" id="calPrev" aria-label="Mês anterior">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 id="calTitle"></h2>
+      <button type="button" class="icon-btn mini" id="calNext" aria-label="Próximo mês">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div class="cal-today-row"><button type="button" class="tool-btn cal-today" id="calToday">Hoje</button></div>
+    <div class="cal-week"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <span><i style="background:var(--ok)"></i>Recebido</span>
+      <span><i style="background:var(--warn)"></i>Parcial</span>
+      <span><i style="background:var(--red)"></i>Pendente</span>
+      <span>Tracejado = diária futura</span>
+    </div>
+  </section>
+  <section class="card">
+    <h3 class="cal-sel" id="calSelTitle">Selecione um dia</h3>
+    <div id="calDetail"></div>
+    <div class="cal-actions">
+      <button type="button" class="btn-primary" id="calQuick">Marcar 1 diária</button>
+      <button type="button" class="tool-btn" id="calAdd">Pelo formulário</button>
+    </div>
+  </section>
+  </section><!-- fecha mainCal -->
+
   <section id="mainGraf" style="display:none">
   <section class="card" id="chartCard">
     <h2>Ganhos por mês</h2>
@@ -372,13 +433,17 @@
     </div>
   </details>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.2.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.3</p>
 </div>
 
 <nav class="hotbar" id="hotbar" aria-label="Navegação principal">
   <button type="button" class="hotbtn active" id="tabDash" aria-label="Dashboard" data-tab="dash">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
     <span>Dashboard</span>
+  </button>
+  <button type="button" class="hotbtn" id="tabCal" aria-label="Calendário dos dias trabalhados" data-tab="cal">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="17.5" r="1" fill="currentColor" stroke="none"/></svg>
+    <span>Calendário</span>
   </button>
   <button type="button" class="hotbtn" id="tabGraf" aria-label="Gráfico detalhado dos ganhos" data-tab="graf">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>
@@ -448,6 +513,7 @@
 <div class="modal-backdrop" id="payModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
     <h3 id="payTitle">Registrar recebimento</h3>
+    <p class="modal-sub">O valor é aplicado automaticamente nas <b>diárias mais antigas</b> primeiro.</p>
     <p class="modal-sub" id="payInfo"></p>
     <label for="payInput">Valor recebido agora (R$)</label>
     <input type="text" id="payInput" inputmode="decimal" placeholder="0,00" autocomplete="off">
@@ -456,7 +522,7 @@
       <button type="button" class="tool-btn" id="payCancel">Cancelar</button>
       <button type="button" class="btn-primary" id="payConfirm">Adicionar</button>
     </div>
-    <button type="button" class="link pay-all" id="payAll">Receber o restante</button>
+    <button type="button" class="link pay-all" id="payAll">Receber tudo</button>
   </div>
 </div>
 
@@ -486,6 +552,8 @@
   var payingId = null;
   var activeFilter = "todas";
   var toastTimer = null;
+  var calCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
+  var calSelected = null;
 
   function $(s){ return document.querySelector(s); }
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -635,6 +703,12 @@
   function qtyLabel(q){
     return num1.format(q) + (q === 1 ? " diária" : " diárias");
   }
+  function isoOf(y, m, d){
+    return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  }
+  function calMoney(v){
+    return money.format(v).replace(/,00$/, "");
+  }
   function totalOf(e){ return round2(e.qty * e.unit); }
   function paidOf(e){ return round2(e.pagoValor || 0); }
   function remainingOf(e){ return round2(Math.max(0, totalOf(e) - paidOf(e))); }
@@ -675,6 +749,7 @@
           : "Nenhuma diária ainda.<br>Adicione a primeira acima."
       ) + "</div>";
       renderChart();
+      refreshCal();
       return;
     }
 
@@ -710,6 +785,7 @@
           '<div class="entry-head"><span class="entry-date">' + dateLabel(e.date) + '</span>' +
           '<span class="entry-valor">' + money.format(total) + '</span></div>' +
           '<div class="entry-meta">' + qtyLabel(e.qty) + ' • ' + money.format(e.unit) + '/dia' +
+          (e.date > todayISO() ? ' • <b>planejada</b>' : '') +
           (e.nota ? ' • ' + esc(e.nota) : '') + '</div>' +
           payLine +
           '<div class="entry-foot">' +
@@ -724,6 +800,7 @@
     });
     wrap.innerHTML = html;
     renderChart();
+    refreshCal();
   }
 
   function chartSeries(n){
@@ -762,6 +839,90 @@
     if(v >= 1000) return compact.format(v / 1000) + "k";
     return String(Math.round(v));
   }
+  var WEEKDAYS = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+  function refreshCal(){
+    renderCalendar();
+    renderCalDetail();
+  }
+  function renderCalendar(){
+    var titleEl = $("#calTitle"), grid = $("#calGrid");
+    if(!titleEl || !grid) return;
+    if(!calSelected) calSelected = todayISO();
+    var y = calCursor.getFullYear(), m = calCursor.getMonth();
+    var name = MONTHS[m].charAt(0).toUpperCase() + MONTHS[m].slice(1);
+    titleEl.textContent = name + " de " + y;
+    var byDate = {};
+    state.entries.forEach(function(e){
+      var b = byDate[e.date] || (byDate[e.date] = { total: 0, paid: 0, pend: 0 });
+      b.total += totalOf(e);
+      b.paid += paidOf(e);
+      b.pend += remainingOf(e);
+    });
+    var firstDow = new Date(y, m, 1).getDay();
+    var daysIn = new Date(y, m + 1, 0).getDate();
+    var cells = Math.ceil((firstDow + daysIn) / 7) * 7;
+    var start = new Date(y, m, 1 - firstDow);
+    var today = todayISO();
+    var html = "";
+    for(var i = 0; i < cells; i++){
+      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      var iso = isoOf(d.getFullYear(), d.getMonth(), d.getDate());
+      var info = byDate[iso];
+      var cls = "cal-day";
+      if(d.getMonth() !== m) cls += " other";
+      if(iso === today) cls += " today";
+      if(iso === calSelected) cls += " selected";
+      var inner = '<span class="dnum">' + d.getDate() + '</span>';
+      if(info){
+        var st = info.pend <= 0.004 ? "st-paid" : (info.paid > 0.004 ? "st-partial" : "st-pend");
+        cls += " has " + st;
+        if(iso > today) cls += " planned";
+        inner += '<span class="damt">' + esc(calMoney(round2(info.total))) + '</span><span class="cdot"></span>';
+      }
+      html += '<button type="button" class="' + cls + '" data-date="' + iso + '" aria-label="' + dateLabel(iso) + '">' + inner + '</button>';
+    }
+    grid.innerHTML = html;
+  }
+  function renderCalDetail(){
+    var det = $("#calDetail"), ttl = $("#calSelTitle"), quick = $("#calQuick");
+    if(!det) return;
+    if(!calSelected) calSelected = todayISO();
+    var p = calSelected.split("-");
+    var wd = WEEKDAYS[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()];
+    var future = calSelected > todayISO();
+    if(ttl) ttl.textContent = wd + ", " + dateLabel(calSelected) + (future ? " · futura" : "");
+    if(quick) quick.textContent = "Marcar 1 diária · " + money.format(state.valor);
+    var list = state.entries.filter(function(e){ return e.date === calSelected; });
+    if(!list.length){
+      det.innerHTML = '<div class="empty">' + (future
+        ? "Nenhuma diária marcada ainda.<br>Use “Marcar 1 diária” ou o formulário para planejar este dia."
+        : "Nenhum lançamento neste dia.<br>Use os botões abaixo para adicionar.") + '</div>';
+      return;
+    }
+    var html = "";
+    list.forEach(function(e){
+      var total = totalOf(e), pv = paidOf(e), rem = remainingOf(e);
+      var chipCls = isPaid(e) ? " pago" : (isPartial(e) ? " parcial" : "");
+      var chipTxt = isPaid(e) ? "Pago" : (isPartial(e) ? "Parcial" : "Pendente");
+      html += '<div class="entry">' +
+        '<div class="entry-head"><span class="entry-date">' + dateLabel(e.date) + '</span>' +
+        '<span class="entry-valor">' + money.format(total) + '</span></div>' +
+        '<div class="entry-meta">' + qtyLabel(e.qty) + ' • ' + money.format(e.unit) + '/dia' +
+        (e.date > todayISO() ? ' • <b>planejada</b>' : '') +
+        (e.nota ? ' • ' + esc(e.nota) : '') + '</div>';
+      if(pv > 0.004){
+        html += '<div class="entry-pay' + (isPaid(e) ? '' : ' partial') + '">Recebido ' +
+          money.format(pv) + (isPaid(e) ? '' : ' • falta ' + money.format(rem)) + '</div>';
+      }
+      html += '<div class="entry-foot"><span class="chip' + chipCls + '">' + chipTxt + '</span><span class="spacer"></span>' +
+        (!isPaid(e) ? '<button class="link pay" data-act="pay" data-id="' + esc(e.id) + '">+ Receb</button>' : '') +
+        '<button class="link" data-act="edit" data-id="' + esc(e.id) + '">Editar</button>' +
+        '<button class="link danger" data-act="del" data-id="' + esc(e.id) + '">Excluir</button>' +
+        '</div></div>';
+    });
+    det.innerHTML = html;
+  }
+
   function renderGrafDetail(){
     var el = $("#grafDetail");
     if(!el) return;
@@ -1097,14 +1258,62 @@
     updatePreview();
   }
 
-  function openPay(e){
-    payingId = e.id;
-    var total = totalOf(e), pv = paidOf(e), rem = remainingOf(e);
-    $("#payInfo").textContent = dateLabel(e.date) + " · total " + money.format(total) +
-      " · já recebido " + money.format(pv) + " · falta " + money.format(rem);
+  function sumRemaining(){
+    var s = 0;
+    state.entries.forEach(function(e){ s += remainingOf(e); });
+    return round2(s);
+  }
+  function fifoPlan(amount){
+    var ordered = state.entries.map(function(e, i){ return { e: e, i: i }; })
+      .filter(function(x){ return remainingOf(x.e) > 0.004; })
+      .sort(function(a, b){
+        if(a.e.date !== b.e.date) return a.e.date < b.e.date ? -1 : 1;
+        return a.i - b.i;
+      });
+    var plan = [], left = round2(amount);
+    ordered.forEach(function(x){
+      if(left <= 0.004) return;
+      var apply = round2(Math.min(remainingOf(x.e), left));
+      plan.push({ e: x.e, apply: apply });
+      left = round2(left - apply);
+    });
+    return { plan: plan, leftover: left };
+  }
+  function payHintErr(msg){
+    var h = $("#payHint");
+    h.style.color = "";
+    h.textContent = msg;
+  }
+  function updatePayPreview(){
+    var h = $("#payHint");
+    var v = parseNum($("#payInput").value);
+    if(!(v > 0) || !isFinite(v)){ h.textContent = ""; return; }
+    var totalPend = sumRemaining();
+    if(v > totalPend + 0.004){
+      payHintErr(totalPend > 0
+        ? "Você só tem " + money.format(totalPend) + " a receber no total."
+        : "Não há nada a receber no momento.");
+      return;
+    }
+    var parts = fifoPlan(v).plan.map(function(p){
+      var rem = remainingOf(p.e);
+      return round2(p.apply) >= rem - 0.004
+        ? "quita " + dateLabel(p.e.date)
+        : money.format(p.apply) + " em " + dateLabel(p.e.date) + " (falta " + money.format(round2(rem - p.apply)) + ")";
+    });
+    h.style.color = "var(--muted)";
+    h.textContent = "Vai para as mais antigas: " + parts.join(" · ") + ".";
+  }
+  function openPay(){
+    payingId = "fifo";
+    var totalPend = sumRemaining();
+    $("#payInfo").textContent = totalPend > 0
+      ? "Total a receber: " + money.format(totalPend) + " — a mais antiga é de " +
+        dateLabel(fifoPlan(0.01).plan[0].e.date) + "."
+      : "Não há nada a receber no momento.";
     $("#payInput").value = "";
     $("#payHint").textContent = "";
-    $("#payAll").textContent = "Receber o restante (" + money.format(rem) + ")";
+    $("#payAll").textContent = "Receber tudo (" + money.format(totalPend) + ")";
     $("#payModal").classList.add("open");
     try{ $("#payInput").focus(); }catch(err){}
   }
@@ -1112,25 +1321,27 @@
     payingId = null;
     $("#payModal").classList.remove("open");
   }
-  function addReceipt(id, value){
-    var e = state.entries.filter(function(x){ return x.id === id; })[0];
-    if(!e) return false;
-    var rem = remainingOf(e);
-    if(!(value > 0)){ $("#payHint").textContent = "Informe um valor maior que zero."; return false; }
-    if(value > rem + 0.004){
-      $("#payHint").textContent = "O restante é " + money.format(rem) + ".";
+  function addReceipt(value){
+    if(!(value > 0) || !isFinite(value)){ payHintErr("Informe um valor maior que zero."); return false; }
+    var totalPend = sumRemaining();
+    if(value > totalPend + 0.004){
+      payHintErr(totalPend > 0
+        ? "Você só tem " + money.format(totalPend) + " a receber no total."
+        : "Não há nada a receber no momento.");
       return false;
     }
-    var oldPv = paidOf(e);
-    e.pagoValor = round2(Math.min(totalOf(e), paidOf(e) + value));
+    var snapshot = JSON.stringify(state);
+    fifoPlan(value).plan.forEach(function(p){
+      p.e.pagoValor = round2(Math.min(totalOf(p.e), paidOf(p.e) + p.apply));
+    });
     if(!saveState()){
-      e.pagoValor = oldPv;
+      try{ state = JSON.parse(snapshot); }catch(err){}
       render();
       return false;
     }
     closePay();
     render();
-    toast("Recebimento de " + money.format(value) + " adicionado.");
+    toast("Recebimento de " + money.format(round2(value)) + " aplicado nas diárias mais antigas.");
     return true;
   }
 
@@ -1189,16 +1400,13 @@
     render();
   });
 
-  $("#lista").addEventListener("click", function(ev){
-    var b = ev.target.closest("button[data-act]");
-    if(!b) return;
-    var id = b.dataset.id;
-    var act = b.dataset.act;
+  function handleEntryAct(act, id){
     var e = state.entries.filter(function(x){ return x.id === id; })[0];
     if(!e) return;
     if(act === "pay"){
-      openPay(e);
+      openPay();
     }else if(act === "edit"){
+      activateTab("dash");
       startEdit(e);
     }else if(act === "del"){
       if(confirm("Excluir a diária de " + dateLabel(e.date) + "?")){
@@ -1217,23 +1425,32 @@
         render();
       }
     }
-  });
+  }
+  function entryActListener(ev){
+    var b = ev.target.closest("button[data-act]");
+    if(!b) return;
+    handleEntryAct(b.dataset.act, b.dataset.id);
+  }
+  $("#lista").addEventListener("click", entryActListener);
+  $("#calDetail").addEventListener("click", entryActListener);
 
+  $("#btnRecebi").addEventListener("click", openPay);
   $("#payCancel").addEventListener("click", closePay);
   $("#payConfirm").addEventListener("click", function(){
     if(!payingId) return;
-    addReceipt(payingId, parseNum($("#payInput").value));
+    addReceipt(parseNum($("#payInput").value));
   });
+  $("#payInput").addEventListener("input", updatePayPreview);
   $("#payInput").addEventListener("keydown", function(ev){
     if(ev.key === "Enter" && payingId){
       ev.preventDefault();
-      addReceipt(payingId, parseNum($("#payInput").value));
+      addReceipt(parseNum($("#payInput").value));
     }
   });
   $("#payAll").addEventListener("click", function(){
     if(!payingId) return;
-    var e = state.entries.filter(function(x){ return x.id === payingId; })[0];
-    if(e) addReceipt(payingId, remainingOf(e));
+    var totalPend = sumRemaining();
+    if(totalPend > 0) addReceipt(totalPend);
   });
   $("#payModal").addEventListener("click", function(ev){
     if(ev.target === $("#payModal")) closePay();
@@ -1281,18 +1498,21 @@
   });
 
   // Hotbar
-  var TAB_IDS = { dash: "tabDash", graf: "tabGraf", ai: "tabIA", config: "tabConfig" };
+  var TAB_IDS = { dash: "tabDash", cal: "tabCal", graf: "tabGraf", ai: "tabIA", config: "tabConfig" };
   function activateTab(tab){
     Object.keys(TAB_IDS).forEach(function(t){
       var el = document.getElementById(TAB_IDS[t]);
       if(el) el.classList.toggle("active", t === tab);
     });
     $("#mainDash").style.display = tab === "dash" ? "" : "none";
+    $("#mainCal").style.display = tab === "cal" ? "" : "none";
     $("#mainGraf").style.display = tab === "graf" ? "" : "none";
     if(tab === "graf") renderChart();
+    if(tab === "cal") refreshCal();
     window.scrollTo(0, 0);
   }
   $("#tabDash").addEventListener("click", function(){ activateTab("dash"); });
+  $("#tabCal").addEventListener("click", function(){ activateTab("cal"); });
   $("#tabGraf").addEventListener("click", function(){ activateTab("graf"); });
   $("#tabIA").addEventListener("click", function(){
     if(!aiGreeted){ aiGreeted = true; aiBubble("bot", "Olá! Sou o assistente de cálculos. " + AI_HELP); }
@@ -1303,6 +1523,52 @@
     $("#configModal").classList.add("open");
     activateTab("dash");
   });
+  // Calendário: navegação e seleção de dia
+  $("#calPrev").addEventListener("click", function(){
+    calCursor.setMonth(calCursor.getMonth() - 1, 1);
+    renderCalendar();
+  });
+  $("#calNext").addEventListener("click", function(){
+    calCursor.setMonth(calCursor.getMonth() + 1, 1);
+    renderCalendar();
+  });
+  $("#calToday").addEventListener("click", function(){
+    var d = new Date();
+    calCursor = new Date(d.getFullYear(), d.getMonth(), 1);
+    calSelected = todayISO();
+    refreshCal();
+  });
+  $("#calGrid").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-date]");
+    if(!b) return;
+    calSelected = b.dataset.date;
+    refreshCal();
+  });
+  $("#calQuick").addEventListener("click", function(){
+    if(!validDateStr(calSelected)){
+      alert("Data inválida. Use uma data entre 01/01/2000 e 31/12/2100.");
+      return;
+    }
+    var snapshot = JSON.stringify(state);
+    state.entries.push({ id: uid(), date: calSelected, qty: 1, unit: state.valor, nota: "", pagoValor: 0 });
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      renderCalendar();
+      renderCalDetail();
+      return;
+    }
+    renderCalendar();
+    renderCalDetail();
+    toast((calSelected > todayISO() ? "Diária marcada para " : "Diária adicionada em ") + dateLabel(calSelected) + ".");
+  });
+  $("#calAdd").addEventListener("click", function(){
+    activateTab("dash");
+    resetForm();
+    $("#fDate").value = calSelected;
+    updatePreview();
+    try{ $("#fQty").focus(); }catch(err){}
+  });
+
   if(window.matchMedia){
     try{
       var mq = window.matchMedia("(prefers-color-scheme: dark)");
