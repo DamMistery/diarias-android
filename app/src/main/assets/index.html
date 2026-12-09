@@ -220,6 +220,14 @@
   .cal-actions .btn-primary{margin-top:0;flex:1;height:48px;font-size:14px}
   .cal-actions .tool-btn{flex:1;height:48px}
 
+  .cfg-sec{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:20px 0 4px}
+  .wd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
+  .wd-row label{margin:0;font-size:13.5px;color:var(--ink);font-weight:600}
+  .wd-row input{width:124px;text-align:right}
+  .quick-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+  .quick-chips button{border:1px solid var(--line);background:var(--input);color:var(--ink);font-size:13px;font-weight:700;padding:8px 12px;border-radius:999px}
+  .quick-chips button:active{transform:scale(.96)}
+
   .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:var(--input);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
   .seg button{padding:9px 4px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}
   .seg button.active{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
@@ -349,6 +357,7 @@
       <fieldset class="mt">
         <label for="fUnit">Valor da diária (R$)</label>
         <input type="text" id="fUnit" inputmode="decimal" placeholder="Ex.: 120,00" autocomplete="off">
+        <div class="quick-chips" id="quickValues"></div>
       </fieldset>
       <fieldset class="mt">
         <label for="fPaid">Total já recebido (R$)</label>
@@ -433,7 +442,7 @@
     </div>
   </details>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.3</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.3.1</p>
 </div>
 
 <nav class="hotbar" id="hotbar" aria-label="Navegação principal">
@@ -493,7 +502,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <p class="modal-sub">Aparência do aplicativo</p>
+    <p class="modal-sub">Aparência e valores do aplicativo</p>
     <div class="seg" id="modeSeg">
       <button type="button" data-mode="light">Claro</button>
       <button type="button" data-mode="dark">Escuro</button>
@@ -506,7 +515,21 @@
       <button type="button" class="swatch" data-palette="laranja"><span class="dot"></span>Laranja</button>
       <button type="button" class="swatch" data-palette="rosa"><span class="dot"></span>Rosa</button>
     </div>
-    <button type="button" class="tool-btn" id="configDone" style="margin-top:14px;width:100%">Fechar</button>
+    <h4 class="cfg-sec">Diária por dia da semana</h4>
+    <p class="modal-sub">Preenche o valor automaticamente ao adicionar ou marcar a diária daquele dia. Em branco, usa o último valor usado.</p>
+    <div id="wdValues">
+      <div class="wd-row"><label for="wd1">Segunda-feira</label><input type="text" id="wd1" data-wd="1" inputmode="decimal" placeholder="Padrão" autocomplete="off"></div>
+      <div class="wd-row"><label for="wd2">Terça-feira</label><input type="text" id="wd2" data-wd="2" inputmode="decimal" placeholder="Padrão" autocomplete="off"></div>
+      <div class="wd-row"><label for="wd3">Quarta-feira</label><input type="text" id="wd3" data-wd="3" inputmode="decimal" placeholder="Padrão" autocomplete="off"></div>
+      <div class="wd-row"><label for="wd4">Quinta-feira</label><input type="text" id="wd4" data-wd="4" inputmode="decimal" placeholder="Padrão" autocomplete="off"></div>
+      <div class="wd-row"><label for="wd5">Sexta-feira</label><input type="text" id="wd5" data-wd="5" inputmode="decimal" placeholder="Padrão" autocomplete="off"></div>
+      <div class="wd-row"><label for="wd6">Sábado</label><input type="text" id="wd6" data-wd="6" inputmode="decimal" placeholder="Padrão" autocomplete="off"></div>
+      <div class="wd-row"><label for="wd0">Domingo</label><input type="text" id="wd0" data-wd="0" inputmode="decimal" placeholder="Padrão" autocomplete="off"></div>
+    </div>
+    <h4 class="cfg-sec">Valores rápidos</h4>
+    <p class="modal-sub">Atalhos no formulário da diária e no “Recebi um valor”. Separe os valores por vírgula.</p>
+    <input type="text" id="quickInput" inputmode="decimal" placeholder="50, 60, 110, 120, 220, 240" autocomplete="off">
+    <button type="button" class="tool-btn" id="configDone" style="margin-top:18px;width:100%">Fechar</button>
   </div>
 </div>
 
@@ -517,6 +540,7 @@
     <p class="modal-sub" id="payInfo"></p>
     <label for="payInput">Valor recebido agora (R$)</label>
     <input type="text" id="payInput" inputmode="decimal" placeholder="0,00" autocomplete="off">
+    <div class="quick-chips" id="payChips"></div>
     <p class="modal-hint" id="payHint"></p>
     <div class="modal-actions">
       <button type="button" class="tool-btn" id="payCancel">Cancelar</button>
@@ -533,6 +557,9 @@
   "use strict";
   var KEY = "diarias-v1";
   var THEME_KEY = "diarias-theme";
+  var WEEKDAY_KEY = "diarias-weekday";
+  var QUICK_KEY = "diarias-quick";
+  var QUICK_DEFAULTS = [50, 60, 110, 120, 220, 240];
   var MIN_DATE = "2000-01-01";
   var MAX_DATE = "2100-12-31";
   var MAX_QTY = 366;
@@ -657,6 +684,74 @@
   }
   function saveTheme(){
     try{ localStorage.setItem(THEME_KEY, JSON.stringify(theme)); }catch(err){}
+  }
+
+  var WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+  function sanitizeQuick(list){
+    var out = [];
+    (list || []).forEach(function(v){
+      var n = typeof v === "string" ? parseNum(v) : Number(v);
+      if(isFinite(n) && n > 0 && n <= MAX_UNIT){
+        n = round2(n);
+        if(out.indexOf(n) < 0 && out.length < 12) out.push(n);
+      }
+    });
+    return out;
+  }
+  function loadWeekdayValues(){
+    try{
+      var o = JSON.parse(localStorage.getItem(WEEKDAY_KEY) || "{}");
+      var out = {};
+      if(o && typeof o === "object"){
+        Object.keys(o).forEach(function(k){
+          var dow = Number(k), v = Number(o[k]);
+          if(dow >= 0 && dow <= 6 && isFinite(v) && v >= 0 && v <= MAX_UNIT) out[dow] = round2(v);
+        });
+      }
+      return out;
+    }catch(err){ return {}; }
+  }
+  function saveWeekdayValues(){
+    try{ localStorage.setItem(WEEKDAY_KEY, JSON.stringify(weekdayValues)); }catch(err){}
+  }
+  function loadQuickValues(){
+    try{
+      var arr = JSON.parse(localStorage.getItem(QUICK_KEY) || "null");
+      var clean = sanitizeQuick(arr);
+      if(clean.length) return clean;
+    }catch(err){}
+    return QUICK_DEFAULTS.slice();
+  }
+  function saveQuickValues(){
+    try{ localStorage.setItem(QUICK_KEY, JSON.stringify(quickValues)); }catch(err){}
+  }
+  var weekdayValues = loadWeekdayValues();
+  var quickValues = loadQuickValues();
+  function dowOfISO(iso){
+    var p = String(iso || "").slice(0, 10).split("-");
+    if(p.length < 3) return -1;
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay();
+  }
+  function weekdayValueFor(iso){
+    var dow = dowOfISO(iso);
+    if(dow >= 0 && weekdayValues[dow] != null) return weekdayValues[dow];
+    return state.valor;
+  }
+  function renderQuickChips(){
+    var html = quickValues.map(function(v){
+      return '<button type="button" data-quick="' + v + '">R$ ' + money.format(v) + '</button>';
+    }).join("");
+    var a = $("#quickValues"), b = $("#payChips");
+    if(a) a.innerHTML = html;
+    if(b) b.innerHTML = html;
+  }
+  function syncConfigValues(){
+    WEEKDAY_ORDER.forEach(function(dow){
+      var el = $("#wd" + dow);
+      if(el) el.value = weekdayValues[dow] != null ? numToInput(weekdayValues[dow]) : "";
+    });
+    var qi = $("#quickInput");
+    if(qi) qi.value = quickValues.map(function(v){ return numToInput(v); }).join(", ");
   }
   function prefersDark(){
     try{ return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
@@ -891,7 +986,7 @@
     var wd = WEEKDAYS[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()];
     var future = calSelected > todayISO();
     if(ttl) ttl.textContent = wd + ", " + dateLabel(calSelected) + (future ? " · futura" : "");
-    if(quick) quick.textContent = "Marcar 1 diária · " + money.format(state.valor);
+    if(quick) quick.textContent = "Marcar 1 diária · " + money.format(weekdayValueFor(calSelected));
     var list = state.entries.filter(function(e){ return e.date === calSelected; });
     if(!list.length){
       det.innerHTML = '<div class="empty">' + (future
@@ -1481,6 +1576,59 @@
   $("#configModal").addEventListener("click", function(ev){
     if(ev.target === $("#configModal")) closeConfig();
   });
+  $("#wdValues").addEventListener("change", function(ev){
+    var inp = ev.target;
+    if(!inp) return;
+    var dow = inp.dataset && inp.dataset.wd != null ? inp.dataset.wd : String(inp.id || "").replace(/^wd/, "");
+    if(dow === "") return;
+    var raw = String(inp.value || "").trim();
+    if(raw === ""){
+      delete weekdayValues[dow];
+      saveWeekdayValues();
+      return;
+    }
+    var v = parseNum(raw);
+    if(!/^-?[\d.,]+$/.test(raw) || !isFinite(v) || v < 0 || v > MAX_UNIT){
+      alert("Valor inválido. Use entre R$ 0,00 e R$ 100.000,00.");
+      inp.value = weekdayValues[dow] != null ? numToInput(weekdayValues[dow]) : "";
+      return;
+    }
+    weekdayValues[dow] = round2(v);
+    saveWeekdayValues();
+    inp.value = numToInput(v);
+    renderCalDetail();
+  });
+  $("#quickInput").addEventListener("change", function(){
+    var list = sanitizeQuick(String($("#quickInput").value || "").split(/[,\s;]+/));
+    if(!list.length){
+      alert("Informe ao menos um valor rápido válido.");
+      syncConfigValues();
+      return;
+    }
+    quickValues = list;
+    saveQuickValues();
+    renderQuickChips();
+    syncConfigValues();
+  });
+  $("#quickValues").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-quick]");
+    if(!b) return;
+    $("#fUnit").value = numToInput(Number(b.dataset.quick));
+    updatePreview();
+  });
+  $("#payChips").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-quick]");
+    if(!b) return;
+    $("#payInput").value = numToInput(Number(b.dataset.quick));
+    updatePayPreview();
+  });
+  $("#fDate").addEventListener("change", function(){
+    if(editingId) return;
+    var iso = $("#fDate").value;
+    if(!iso) return;
+    $("#fUnit").value = numToInput(weekdayValueFor(iso));
+    updatePreview();
+  });
 
   $("#aiClose").addEventListener("click", closeAI);
   $("#aiModal").addEventListener("click", function(ev){
@@ -1550,7 +1698,7 @@
       return;
     }
     var snapshot = JSON.stringify(state);
-    state.entries.push({ id: uid(), date: calSelected, qty: 1, unit: state.valor, nota: "", pagoValor: 0 });
+    state.entries.push({ id: uid(), date: calSelected, qty: 1, unit: weekdayValueFor(calSelected), nota: "", pagoValor: 0 });
     if(!saveState()){
       try{ state = JSON.parse(snapshot); }catch(err){}
       renderCalendar();
@@ -1657,7 +1805,9 @@
 
   applyTheme();
   $("#fDate").value = todayISO();
-  $("#fUnit").value = numToInput(state.valor);
+  $("#fUnit").value = numToInput(weekdayValueFor(todayISO()));
+  syncConfigValues();
+  renderQuickChips();
   updatePreview();
   render();
 })();
