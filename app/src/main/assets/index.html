@@ -442,7 +442,7 @@
     </div>
   </details>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.3.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.3.2</p>
 </div>
 
 <nav class="hotbar" id="hotbar" aria-label="Navegação principal">
@@ -739,7 +739,7 @@
   }
   function renderQuickChips(){
     var html = quickValues.map(function(v){
-      return '<button type="button" data-quick="' + v + '">R$ ' + money.format(v) + '</button>';
+      return '<button type="button" data-quick="' + v + '">' + money.format(v) + '</button>';
     }).join("");
     var a = $("#quickValues"), b = $("#payChips");
     if(a) a.innerHTML = html;
