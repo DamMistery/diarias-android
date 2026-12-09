@@ -83,7 +83,7 @@
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,sans-serif;
     background:var(--bg); color:var(--ink);
-    padding:calc(14px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom));
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(26px + env(safe-area-inset-bottom));
     min-height:100vh;
     transition:background .18s, color .18s;
   }
@@ -258,6 +258,7 @@
   .modal{
     width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);
     border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.4);
+    max-height:calc(100vh - 32px);overflow-y:auto;
   }
   @media(min-width:520px){ .modal-backdrop{align-items:center} }
   .modal h3{margin:0 0 4px;font-size:17px}
@@ -285,24 +286,45 @@
   .ai-send svg{width:20px;height:20px}
   .ai-note{margin:8px 2px 0;font-size:11px;color:var(--muted);text-align:center}
 
-  .hotbar{
-    position:fixed;left:0;right:0;bottom:0;z-index:60;
-    height:calc(60px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-around;align-items:stretch;
-    background:var(--card);border-top:1.5px solid var(--line);
-    box-shadow:0 -1px 5px rgba(20,25,40,.07);
-    padding-bottom:env(safe-area-inset-bottom,0px);
+  .topnav{
+    position:sticky;top:0;z-index:55;background:var(--bg);
+    padding:2px 0 8px;margin:-2px 0 12px;
   }
-  .hotbtn{
-    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;
-    background:none;border:none;padding:4px 0 2px;outline:none;cursor:pointer;
-    color:var(--muted);font-size:11px;font-weight:600;line-height:1.1;
+  .area-seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:4px;box-shadow:var(--shadow)}
+  .area-seg button{
+    flex:1;border:0;background:none;color:var(--muted);font-size:14px;font-weight:800;
+    padding:9px 0;border-radius:11px;letter-spacing:.2px;
   }
-  .hotbtn svg{width:25px;height:25px;display:block;margin:0 auto 2px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .hotbtn.active{color:var(--accent)}
-  .hotbtn:active{opacity:.7}
+  .area-seg button.active{background:var(--accent-soft);color:var(--accent-d);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .tab-strip{
+    display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding:0 0 3px;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;
+  }
+  .tab-strip::-webkit-scrollbar{display:none}
+  .tab-strip button{
+    flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);
+    font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;white-space:nowrap;
+  }
+  .tab-strip button.active{background:var(--accent-soft);color:var(--accent-d);border-color:transparent}
+  .tab-strip button:active{transform:scale(.97)}
+
+  .gas-month{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .gas-month h2{margin:0;font-size:15px}
+  .gas-total{font-size:30px;font-weight:800;letter-spacing:-.8px;margin:2px 0 8px}
+  .gas-sub{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;gap:10px;flex-wrap:wrap}
+  .gas-sub b{color:var(--ink)}
+  .gas-cat{display:flex;align-items:baseline;justify-content:space-between;font-size:12.5px;margin:8px 0 3px;color:var(--muted)}
+  .gas-bar{height:7px;border-radius:99px;background:var(--input);border:1px solid var(--line);overflow:hidden}
+  .gas-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .gas-item .entry-meta .cat{color:var(--accent-d);font-weight:700}
+  .gas-btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .gas-check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);font-weight:600;margin-top:4px}
+  .gas-check input{width:18px;height:18px;accent-color:var(--accent)}
+  .cfg-cat-chip{display:inline-flex;align-items:center;gap:6px}
+  .cfg-cat-chip .x{border:0;background:none;color:var(--muted);font-size:15px;line-height:1;padding:0 0 0 2px}}
 
   .toast{
-    position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));
+    position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));
     transform:translate(-50%,12px);background:var(--ink);color:var(--bg);
     font-size:13.5px;font-weight:600;padding:10px 16px;border-radius:999px;
     opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:80;
@@ -321,14 +343,33 @@
       <rect x="22.2" y="15.5" width="2.4" height="7" rx="1.2" fill="#16233a"/>
     </svg>
     <div class="head-text">
-      <h1>Minhas diárias</h1>
-      <p>Conte os dias e veja quanto tem a receber</p>
+      <h1 id="headTitle">Minhas diárias</h1>
+      <p id="headSub">Conte os dias e veja quanto tem a receber</p>
     </div>
     <button type="button" class="icon-btn" id="btnTheme" aria-label="Alternar entre modo claro e escuro">
       <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
       <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     </button>
   </header>
+
+  <nav class="topnav" id="topnav" aria-label="Navegação principal">
+    <div class="area-seg" id="areaSeg" role="tablist" aria-label="Área do aplicativo">
+      <button type="button" id="areaDiarias" data-area="diarias" class="active" aria-selected="true">Diárias</button>
+      <button type="button" id="areaGastos" data-area="gastos" aria-selected="false">Gastos</button>
+    </div>
+    <div class="tab-strip" id="tabStripDiarias" role="tablist" aria-label="Seções das diárias">
+      <button type="button" id="tabDash" data-tab="dash" class="active" aria-selected="true">Início</button>
+      <button type="button" id="tabCal" data-tab="cal" aria-selected="false">Calendário</button>
+      <button type="button" id="tabGraf" data-tab="graf" aria-selected="false">Gráfico</button>
+      <button type="button" id="tabIA" data-tab="ia" aria-selected="false">IA</button>
+      <button type="button" id="tabConfig" data-tab="config" aria-selected="false">Config</button>
+    </div>
+    <div class="tab-strip" id="tabStripGastos" role="tablist" aria-label="Seções dos gastos" style="display:none">
+      <button type="button" id="tabGas" data-tab="gas" class="active" aria-selected="true">Início</button>
+      <button type="button" id="tabGasResumo" data-tab="gasresumo" aria-selected="false">Resumo</button>
+      <button type="button" id="tabConfigGas" data-tab="config" aria-selected="false">Config</button>
+    </div>
+  </nav>
 
   <section id="mainDash">
   <section class="total-card">
@@ -432,6 +473,73 @@
   </section>
   </section><!-- fecha mainGraf -->
 
+  <section id="mainGas" style="display:none">
+  <section class="card">
+    <div class="gas-month">
+      <button type="button" class="icon-btn mini" id="gPrev" aria-label="Mês anterior">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 id="gTitle"></h2>
+      <button type="button" class="icon-btn mini" id="gNext" aria-label="Próximo mês">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div class="gas-total" id="gTotAll">R$ 0,00</div>
+    <div class="gas-sub">
+      <span>Pago: <b id="gTotPaid">R$ 0,00</b></span>
+      <span>A pagar: <b id="gTotPend">R$ 0,00</b></span>
+      <button type="button" class="link" id="gToday">Mês atual</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Por categoria</h2>
+    <div id="gBreak"></div>
+    <p class="hint" id="gBreakEmpty">Nenhum gasto neste mês.</p>
+  </section>
+
+  <section class="card">
+    <h2 id="gFormTitle">Novo gasto</h2>
+    <form id="gForm" autocomplete="off">
+      <div class="grid">
+        <fieldset>
+          <label for="gDate">Data</label>
+          <input type="date" id="gDate" required>
+        </fieldset>
+        <fieldset>
+          <label for="gValor">Valor (R$)</label>
+          <input type="text" id="gValor" inputmode="decimal" placeholder="0,00" autocomplete="off">
+        </fieldset>
+      </div>
+      <fieldset class="mt">
+        <label for="gDesc">Descrição</label>
+        <input type="text" id="gDesc" maxlength="80" placeholder="Ex.: Mercado da semana" autocomplete="off">
+      </fieldset>
+      <div class="grid mt">
+        <fieldset>
+          <label for="gCat">Categoria</label>
+          <select id="gCat"></select>
+        </fieldset>
+        <fieldset>
+          <label for="gPago">Status</label>
+          <select id="gPago">
+            <option value="0">A pagar</option>
+            <option value="1">Pago</option>
+          </select>
+        </fieldset>
+      </div>
+      <button type="submit" class="btn-primary" id="gSubmit" style="margin-top:12px">Adicionar gasto</button>
+      <button type="button" class="btn-ghost" id="gCancel">Cancelar edição</button>
+    </form>
+  </section>
+
+  <div id="gLista"></div>
+  </section><!-- fecha mainGas -->
+
+  <section id="mainGasResumo" style="display:none">
+    <div id="gasResumo"></div>
+  </section><!-- fecha mainGasResumo -->
+
   <details>
     <summary>Ajustes e backup</summary>
     <div class="tools">
@@ -442,31 +550,9 @@
     </div>
   </details>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.3.2</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.4</p>
 </div>
 
-<nav class="hotbar" id="hotbar" aria-label="Navegação principal">
-  <button type="button" class="hotbtn active" id="tabDash" aria-label="Dashboard" data-tab="dash">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
-    <span>Dashboard</span>
-  </button>
-  <button type="button" class="hotbtn" id="tabCal" aria-label="Calendário dos dias trabalhados" data-tab="cal">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="17.5" r="1" fill="currentColor" stroke="none"/></svg>
-    <span>Calendário</span>
-  </button>
-  <button type="button" class="hotbtn" id="tabGraf" aria-label="Gráfico detalhado dos ganhos" data-tab="graf">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>
-    <span>Gráfico</span>
-  </button>
-  <button type="button" class="hotbtn" id="tabIA" aria-label="Assistente de cálculos" data-tab="ai">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="M18.5 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z"/></svg>
-    <span>IA</span>
-  </button>
-  <button type="button" class="hotbtn" id="tabConfig" aria-label="Configurações" data-tab="config">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.11 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
-    <span>Config</span>
-  </button>
-</nav>
 
 <div class="modal-backdrop" id="aiModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
@@ -529,6 +615,13 @@
     <h4 class="cfg-sec">Valores rápidos</h4>
     <p class="modal-sub">Atalhos no formulário da diária e no “Recebi um valor”. Separe os valores por vírgula.</p>
     <input type="text" id="quickInput" inputmode="decimal" placeholder="50, 60, 110, 120, 220, 240" autocomplete="off">
+    <h4 class="cfg-sec">Categorias de gastos</h4>
+    <p class="modal-sub">Cada gasto usa uma categoria. Toque no × para remover uma categoria sem gastos.</p>
+    <div class="quick-chips" id="catChips"></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <input type="text" id="catInput" maxlength="30" placeholder="Nova categoria" autocomplete="off" style="flex:1">
+      <button type="button" class="tool-btn" id="catAdd" style="flex:none">Adicionar</button>
+    </div>
     <button type="button" class="tool-btn" id="configDone" style="margin-top:18px;width:100%">Fechar</button>
   </div>
 </div>
@@ -565,6 +658,8 @@
   var MAX_QTY = 366;
   var MAX_UNIT = 100000;
   var MAX_ENTRIES = 10000;
+  var MAX_EXPENSES = 10000;
+  var DEFAULT_CATS = ["Mercado","Transporte","Contas","Lazer","Saúde","Outros"];
   var MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   var SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
   var PALETTES = ["azul","verde","roxo","laranja","rosa"];
@@ -581,6 +676,11 @@
   var toastTimer = null;
   var calCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
   var calSelected = null;
+  var gasCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
+  var gasEditingId = null;
+  var currentTab = "dash";
+  var currentArea = "diarias";
+  var lastTab = { diarias: "dash", gastos: "gas" };
 
   function $(s){ return document.querySelector(s); }
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -656,17 +756,51 @@
     };
   }
 
+  function normalizeExpense(e){
+    if(!e || typeof e !== "object") return null;
+    var date = String(e.date == null ? "" : e.date).trim().slice(0, 10);
+    if(!validDateStr(date)) return null;
+    var value = Number(e.value);
+    if(!isFinite(value) || !(value > 0) || value > MAX_UNIT) return null;
+    var desc = String(e.desc == null ? "" : e.desc).trim().slice(0, 80);
+    if(!desc) return null;
+    var cat = String(e.cat == null ? "" : e.cat).trim().slice(0, 30) || "Outros";
+    var sid = safeId(e.id);
+    return { id: sid || uid(), date: date, desc: desc, value: round2(value), cat: cat, pago: !!e.pago };
+  }
+  function normalizeExpenses(list){
+    var out = [];
+    (Array.isArray(list) ? list : []).slice(0, MAX_EXPENSES).forEach(function(x){
+      var n = normalizeExpense(x);
+      if(n) out.push(n);
+    });
+    return dedupeIds(out);
+  }
+  function normalizeCats(list){
+    var out = [];
+    if(Array.isArray(list)){
+      list.forEach(function(n){
+        var v = String(n == null ? "" : n).trim().slice(0, 30);
+        if(v && out.indexOf(v) < 0 && out.length < 30) out.push(v);
+      });
+    }
+    return out.length ? out : DEFAULT_CATS.slice();
+  }
+
   function loadState(){
     try{
       var raw = localStorage.getItem(KEY);
       if(raw){
         var s = JSON.parse(raw);
         var entries = Array.isArray(s.entries) ? dedupeIds(s.entries.slice(0, MAX_ENTRIES).map(normalizeEntry).filter(Boolean)) : [];
+        var expenses = normalizeExpenses(s.expenses);
+        var cats = normalizeCats(s.catNames);
+        expenses.forEach(function(e){ if(cats.indexOf(e.cat) < 0 && cats.length < 30) cats.push(e.cat); });
         var valor = Number(s.valor);
-        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries };
+        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries, expenses: expenses, catNames: cats };
       }
     }catch(err){}
-    return { valor: 120, entries: [] };
+    return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice() };
   }
   function saveState(){
     try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }
@@ -820,6 +954,7 @@
   }
 
   function render(){
+    renderGas();
     var pend = 0, paid = 0;
     state.entries.forEach(function(e){
       paid += paidOf(e);
@@ -1645,32 +1780,360 @@
     if(b) aiAsk(b.dataset.q);
   });
 
-  // Hotbar
-  var TAB_IDS = { dash: "tabDash", cal: "tabCal", graf: "tabGraf", ai: "tabIA", config: "tabConfig" };
-  function activateTab(tab){
-    Object.keys(TAB_IDS).forEach(function(t){
-      var el = document.getElementById(TAB_IDS[t]);
-      if(el) el.classList.toggle("active", t === tab);
+  function monthTitle(d){
+    var n = MONTHS[d.getMonth()];
+    return n.charAt(0).toUpperCase() + n.slice(1) + " de " + d.getFullYear();
+  }
+  function gasMonthKey(){ return gasCursor.getFullYear() + "-" + String(gasCursor.getMonth()+1).padStart(2,"0"); }
+  function gasOfMonth(key){
+    return state.expenses.filter(function(e){ return e.date.slice(0,7) === key; });
+  }
+  function catBars(list){
+    var by = {}, order = [];
+    list.forEach(function(e){
+      if(!by[e.cat]){ by[e.cat] = 0; order.push(e.cat); }
+      by[e.cat] += e.value;
     });
-    $("#mainDash").style.display = tab === "dash" ? "" : "none";
-    $("#mainCal").style.display = tab === "cal" ? "" : "none";
-    $("#mainGraf").style.display = tab === "graf" ? "" : "none";
+    order.sort(function(a,b){ return by[b] - by[a]; });
+    var max = order.length ? by[order[0]] : 0;
+    return order.map(function(c){
+      var pct = max > 0 ? Math.max(3, Math.round(by[c] / max * 100)) : 0;
+      return '<div class="gas-cat"><span>' + esc(c) + '</span><b>' + money.format(round2(by[c])) + '</b></div>' +
+        '<div class="gas-bar"><i style="width:' + pct + '%"></i></div>';
+    }).join("");
+  }
+  function renderGasSummary(){
+    var key = gasMonthKey();
+    var list = gasOfMonth(key);
+    var total = 0, paid = 0;
+    list.forEach(function(e){ total += e.value; if(e.pago) paid += e.value; });
+    total = round2(total); paid = round2(paid);
+    $("#gTitle").textContent = monthTitle(gasCursor);
+    $("#gTotAll").textContent = money.format(total);
+    $("#gTotPaid").textContent = money.format(paid);
+    $("#gTotPend").textContent = money.format(round2(total - paid));
+    var bars = catBars(list);
+    $("#gBreak").innerHTML = bars;
+    if($("#gBreakEmpty")) $("#gBreakEmpty").style.display = bars ? "none" : "";
+  }
+  function renderGasList(){
+    var key = gasMonthKey();
+    var list = gasOfMonth(key).slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return a.id < b.id ? 1 : -1;
+    });
+    var wrap = $("#gLista");
+    if(!list.length){
+      wrap.innerHTML = '<div class="empty">Nenhum gasto em ' + esc(monthTitle(gasCursor).toLowerCase()) + '.<br>Adicione o primeiro acima.</div>';
+      return;
+    }
+    var html = '<div class="month"><div class="month-head"><span class="name">' + esc(monthTitle(gasCursor)) + '</span>' +
+      '<span class="sum">' + list.length + (list.length === 1 ? ' gasto' : ' gastos') + '</span></div>';
+    list.forEach(function(e){
+      html += '<div class="entry gas-item' + (e.pago ? " done" : "") + '">' +
+        '<div class="entry-head"><span class="entry-date">' + dateLabel(e.date) + '</span>' +
+        '<span class="entry-valor">' + money.format(e.value) + '</span></div>' +
+        '<div class="entry-meta"><span class="cat">' + esc(e.cat) + '</span> • ' + esc(e.desc) + '</div>' +
+        '<div class="entry-foot">' +
+          '<span class="chip' + (e.pago ? " pago" : "") + '">' + (e.pago ? "Pago" : "A pagar") + '</span>' +
+          '<span class="spacer"></span>' +
+          '<button class="link" data-gact="pay" data-gid="' + esc(e.id) + '">' + (e.pago ? "Reabrir" : "Marcar pago") + '</button>' +
+          '<button class="link" data-gact="edit" data-gid="' + esc(e.id) + '">Editar</button>' +
+          '<button class="link danger" data-gact="del" data-gid="' + esc(e.id) + '">Excluir</button>' +
+        '</div></div>';
+    });
+    wrap.innerHTML = html + '</div>';
+  }
+  function renderGasResumo(){
+    var key = gasMonthKey();
+    var list = gasOfMonth(key);
+    var bars = catBars(list);
+    var trend = "";
+    var i, d, k, sum;
+    for(i = 5; i >= 0; i--){
+      d = new Date(gasCursor.getFullYear(), gasCursor.getMonth() - i, 1);
+      k = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+      sum = 0;
+      gasOfMonth(k).forEach(function(e){ sum += e.value; });
+      trend += '<div class="gas-cat"><span>' + SHORT[d.getMonth()] + '/' + String(d.getFullYear()).slice(2) +
+        '</span><b>' + money.format(round2(sum)) + '</b></div>';
+    }
+    $("#gasResumo").innerHTML =
+      '<section class="card"><h2>Gastos por categoria</h2>' +
+        (bars || '<p class="hint">Nenhum gasto em ' + esc(monthTitle(gasCursor).toLowerCase()) + '.</p>') +
+      '</section>' +
+      '<section class="card"><h2>Últimos 6 meses</h2>' + trend + '</section>';
+  }
+  function renderGas(){
+    renderGasSummary();
+    renderGasList();
+    renderGasResumo();
+  }
+  function fillCatSelect(selected){
+    var sel = $("#gCat");
+    if(!sel) return;
+    var cur = selected != null ? String(selected) : String(sel.value || "");
+    sel.innerHTML = state.catNames.map(function(n){
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join("");
+    sel.value = state.catNames.indexOf(cur) > -1 ? cur : state.catNames[0];
+  }
+  function renderCatChips(){
+    var el = $("#catChips");
+    if(!el) return;
+    el.innerHTML = state.catNames.map(function(n){
+      return '<span class="cfg-cat-chip">' + esc(n) +
+        '<button type="button" class="x" data-catdel="' + esc(n) + '" aria-label="Remover ' + esc(n) + '">×</button></span>';
+    }).join("");
+  }
+  function resetGasForm(){
+    gasEditingId = null;
+    $("#gDate").value = todayISO();
+    $("#gValor").value = "";
+    $("#gDesc").value = "";
+    $("#gPago").value = "0";
+    $("#gFormTitle").textContent = "Novo gasto";
+    $("#gSubmit").textContent = "Adicionar gasto";
+    $("#gCancel").style.display = "none";
+    fillCatSelect();
+  }
+  function startGasEdit(id){
+    var e = null;
+    state.expenses.forEach(function(x){ if(x.id === id) e = x; });
+    if(!e) return;
+    gasEditingId = id;
+    $("#gDate").value = e.date;
+    $("#gValor").value = numToInput(e.value);
+    $("#gDesc").value = e.desc;
+    $("#gPago").value = e.pago ? "1" : "0";
+    fillCatSelect(e.cat);
+    $("#gFormTitle").textContent = "Editar gasto";
+    $("#gSubmit").textContent = "Salvar alterações";
+    $("#gCancel").style.display = "";
+    activateTab("gas");
+    try{ $("#gDesc").focus(); }catch(err){}
+  }
+
+  // Navegação por abas no topo
+  var TAB_ORDER = ["dash", "cal", "graf", "gas", "gasresumo"];
+  var TAB_AREA = { dash: "diarias", cal: "diarias", graf: "diarias", gas: "gastos", gasresumo: "gastos" };
+  var TAB_SECTION = { dash: "mainDash", cal: "mainCal", graf: "mainGraf", gas: "mainGas", gasresumo: "mainGasResumo" };
+  var TAB_BTN = { dash: "tabDash", cal: "tabCal", graf: "tabGraf", gas: "tabGas", gasresumo: "tabGasResumo" };
+  var ALL_TAB_BTNS = ["tabDash","tabCal","tabGraf","tabIA","tabConfig","tabGas","tabGasResumo","tabConfigGas"];
+  function centerTab(id){
+    try{
+      var strip = currentArea === "gastos" ? $("#tabStripGastos") : $("#tabStripDiarias");
+      var b = document.getElementById(id);
+      if(!strip || !b || !isFinite(b.offsetLeft) || !isFinite(strip.clientWidth)) return;
+      strip.scrollLeft = Math.max(0, b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2);
+    }catch(err){}
+  }
+  function openAI(){
+    if(!aiGreeted){ aiGreeted = true; aiBubble("bot", "Olá! Sou o assistente de cálculos. " + AI_HELP); }
+    $("#aiModal").classList.add("open");
+    try{ $("#aiInput").focus(); }catch(err){}
+  }
+  function openConfig(){ $("#configModal").classList.add("open"); }
+  function activateTab(tab, opts){
+    if(tab === "config"){ openConfig(); return; }
+    if(tab === "ia"){ openAI(); return; }
+    var area = TAB_AREA[tab];
+    if(!area) return;
+    currentTab = tab;
+    currentArea = area;
+    lastTab[area] = tab;
+    var stripD = $("#tabStripDiarias"), stripG = $("#tabStripGastos");
+    if(stripD) stripD.style.display = area === "diarias" ? "" : "none";
+    if(stripG) stripG.style.display = area === "gastos" ? "" : "none";
+    var aD = $("#areaDiarias"), aG = $("#areaGastos");
+    if(aD){ aD.classList.toggle("active", area === "diarias"); aD.setAttribute("aria-selected", area === "diarias" ? "true" : "false"); }
+    if(aG){ aG.classList.toggle("active", area === "gastos"); aG.setAttribute("aria-selected", area === "gastos" ? "true" : "false"); }
+    Object.keys(TAB_SECTION).forEach(function(t){
+      var el = document.getElementById(TAB_SECTION[t]);
+      if(el) el.style.display = t === tab ? "" : "none";
+    });
+    ALL_TAB_BTNS.forEach(function(id){
+      var el = document.getElementById(id);
+      if(el){ el.classList.remove("active"); el.setAttribute("aria-selected", "false"); }
+    });
+    var active = document.getElementById(TAB_BTN[tab]);
+    if(active){ active.classList.add("active"); active.setAttribute("aria-selected", "true"); }
+    var ht = $("#headTitle"), hs = $("#headSub");
+    if(ht) ht.textContent = area === "diarias" ? "Minhas diárias" : "Meus gastos";
+    if(hs) hs.textContent = area === "diarias" ? "Conte os dias e veja quanto tem a receber" : "Controle o que sai, por categoria";
     if(tab === "graf") renderChart();
     if(tab === "cal") refreshCal();
-    window.scrollTo(0, 0);
+    if(tab === "gas" || tab === "gasresumo") renderGas();
+    centerTab(TAB_BTN[tab]);
+    if(!opts || !opts.keepScroll) window.scrollTo(0, 0);
   }
   $("#tabDash").addEventListener("click", function(){ activateTab("dash"); });
   $("#tabCal").addEventListener("click", function(){ activateTab("cal"); });
   $("#tabGraf").addEventListener("click", function(){ activateTab("graf"); });
-  $("#tabIA").addEventListener("click", function(){
-    if(!aiGreeted){ aiGreeted = true; aiBubble("bot", "Olá! Sou o assistente de cálculos. " + AI_HELP); }
-    $("#aiModal").classList.add("open"); try{ $("#aiInput").focus(); }catch(err){}
-    activateTab("dash"); // mantém dashboard visível por baixo
+  $("#tabGas").addEventListener("click", function(){ activateTab("gas"); });
+  $("#tabGasResumo").addEventListener("click", function(){ activateTab("gasresumo"); });
+  $("#tabIA").addEventListener("click", function(){ openAI(); });
+  $("#tabConfig").addEventListener("click", function(){ openConfig(); });
+  $("#tabConfigGas").addEventListener("click", function(){ openConfig(); });
+  $("#areaDiarias").addEventListener("click", function(){ activateTab(lastTab.diarias); });
+  $("#areaGastos").addEventListener("click", function(){ activateTab(lastTab.gastos); });
+
+  // Gestos: deslizar para trocar de aba na ordem
+  var swipeX = 0, swipeY = 0, swipeT = 0, swipeOk = false;
+  function modalOpen(){
+    var ids = ["payModal", "configModal", "aiModal"];
+    for(var i = 0; i < ids.length; i++){
+      var el = document.getElementById(ids[i]);
+      if(el && el.classList && el.classList.contains("open")) return true;
+    }
+    return false;
+  }
+  function formTarget(t){
+    try{ return !!(t && t.closest && t.closest("input,textarea,select,button,a,label")); }
+    catch(err){ return false; }
+  }
+  function onSwipeStart(ev){
+    if(!ev.touches || ev.touches.length !== 1) return;
+    var t = ev.touches[0];
+    swipeX = t.clientX; swipeY = t.clientY; swipeT = Date.now();
+    swipeOk = !formTarget(ev.target) && !modalOpen();
+  }
+  function onSwipeEnd(ev){
+    if(!swipeOk) return;
+    var t = ev.changedTouches && ev.changedTouches[0];
+    if(!t) return;
+    var dx = t.clientX - swipeX, dy = t.clientY - swipeY;
+    swipeOk = false;
+    if(Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    if(Date.now() - swipeT > 900) return;
+    var i = TAB_ORDER.indexOf(currentTab);
+    if(i < 0) return;
+    var next = i + (dx < 0 ? 1 : -1);
+    if(next < 0 || next >= TAB_ORDER.length) return;
+    activateTab(TAB_ORDER[next]);
+  }
+  document.addEventListener("touchstart", onSwipeStart, { passive: true });
+  document.addEventListener("touchend", onSwipeEnd, { passive: true });
+
+  // Gastos: formulário, lista e categorias
+  $("#gForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var date = String($("#gDate").value || "").slice(0, 10);
+    if(!validDateStr(date)){ alert("Data inválida. Use uma data entre 01/01/2000 e 31/12/2100."); return; }
+    var desc = String($("#gDesc").value || "").trim();
+    if(!desc){ alert("Informe a descrição do gasto."); return; }
+    var value = parseNum($("#gValor").value);
+    if(!isFinite(value) || !(value > 0) || value > MAX_UNIT){ alert("Informe um valor de gasto entre R$ 0,01 e R$ 100.000,00."); return; }
+    var cat = String($("#gCat").value || "").trim();
+    if(state.catNames.indexOf(cat) < 0) cat = state.catNames[0] || "Outros";
+    var pago = $("#gPago").value === "1";
+    var wasEdit = !!gasEditingId;
+    var snapshot = JSON.stringify(state);
+    var item = { id: gasEditingId || uid(), date: date, desc: desc.slice(0, 80), value: round2(value), cat: cat, pago: pago };
+    if(gasEditingId){
+      var idx = -1;
+      state.expenses.forEach(function(x, i){ if(x.id === gasEditingId) idx = i; });
+      if(idx < 0) idx = state.expenses.length;
+      state.expenses[idx] = item;
+    }else{
+      state.expenses.push(item);
+    }
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      renderGas();
+      return;
+    }
+    var pd = date.split("-");
+    gasCursor = new Date(Number(pd[0]), Number(pd[1]) - 1, 1);
+    resetGasForm();
+    renderGas();
+    toast(wasEdit ? "Gasto atualizado." : "Gasto adicionado.");
   });
-  $("#tabConfig").addEventListener("click", function(){
-    $("#configModal").classList.add("open");
-    activateTab("dash");
+  $("#gCancel").addEventListener("click", function(){ resetGasForm(); });
+  $("#gPrev").addEventListener("click", function(){
+    gasCursor.setMonth(gasCursor.getMonth() - 1, 1);
+    renderGas();
   });
+  $("#gNext").addEventListener("click", function(){
+    gasCursor.setMonth(gasCursor.getMonth() + 1, 1);
+    renderGas();
+  });
+  $("#gToday").addEventListener("click", function(){
+    var d = new Date();
+    gasCursor = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderGas();
+  });
+  $("#gLista").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-gact]");
+    if(!b) return;
+    var id = b.dataset.gid, act = b.dataset.gact;
+    var e = null;
+    state.expenses.forEach(function(x){ if(x.id === id) e = x; });
+    if(!e) return;
+    if(act === "edit"){ startGasEdit(id); return; }
+    if(act === "pay"){
+      var snapshot = JSON.stringify(state);
+      e.pago = !e.pago;
+      if(!saveState()){
+        try{ state = JSON.parse(snapshot); }catch(err){}
+        renderGas();
+        return;
+      }
+      renderGas();
+      toast(e.pago ? "Gasto marcado como pago." : "Gasto voltou para a pagar.");
+      return;
+    }
+    if(act === "del"){
+      if(!confirm('Excluir o gasto "' + e.desc + '"?')) return;
+      var snap = JSON.stringify(state);
+      state.expenses = state.expenses.filter(function(x){ return x.id !== id; });
+      if(!saveState()){
+        try{ state = JSON.parse(snap); }catch(err){}
+        renderGas();
+        return;
+      }
+      if(gasEditingId === id) resetGasForm();
+      renderGas();
+      toast("Gasto excluído.");
+    }
+  });
+  function addCategory(){
+    var name = String($("#catInput").value || "").trim().slice(0, 30);
+    if(!name){ alert("Digite o nome da categoria."); return; }
+    var exists = state.catNames.some(function(n){ return n.toLowerCase() === name.toLowerCase(); });
+    if(exists){ alert("Essa categoria já existe."); return; }
+    var snapshot = JSON.stringify(state);
+    state.catNames.push(name);
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      return;
+    }
+    $("#catInput").value = "";
+    renderCatChips();
+    fillCatSelect(name);
+    toast("Categoria adicionada.");
+  }
+  $("#catAdd").addEventListener("click", addCategory);
+  $("#catInput").addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); addCategory(); }
+  });
+  $("#catChips").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-catdel]");
+    if(!b) return;
+    var name = b.dataset.catdel;
+    var used = state.expenses.some(function(e){ return e.cat === name; });
+    if(used){ alert("Não dá para remover: há gastos usando essa categoria."); return; }
+    if(state.catNames.length <= 1){ alert("Mantenha ao menos uma categoria."); return; }
+    var snapshot = JSON.stringify(state);
+    state.catNames = state.catNames.filter(function(n){ return n !== name; });
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      return;
+    }
+    renderCatChips();
+    fillCatSelect();
+  });
+
   // Calendário: navegação e seleção de dia
   $("#calPrev").addEventListener("click", function(){
     calCursor.setMonth(calCursor.getMonth() - 1, 1);
@@ -1751,15 +2214,29 @@
       try{
         if(String(txt).length > 2000000) throw new Error("bad");
         var data = JSON.parse(txt);
-        if(!data || !Array.isArray(data.entries) || !data.entries.length || data.entries.length > MAX_ENTRIES) throw new Error("bad");
+        if(!data || !Array.isArray(data.entries) || data.entries.length > MAX_ENTRIES) throw new Error("bad");
+        if(!data.entries.length && !(Array.isArray(data.expenses) && data.expenses.length)) throw new Error("bad");
         var mapped = data.entries.map(normalizeEntry);
         for(var i = 0; i < mapped.length; i++){
           if(!mapped[i]) throw new Error("bad-entry");
         }
+        var nextExpenses = state.expenses.slice();
+        if(Array.isArray(data.expenses)){
+          if(data.expenses.length > MAX_EXPENSES) throw new Error("bad");
+          var mappedExp = data.expenses.map(normalizeExpense);
+          for(var j = 0; j < mappedExp.length; j++){
+            if(!mappedExp[j]) throw new Error("bad-entry");
+          }
+          nextExpenses = dedupeIds(mappedExp);
+        }
+        var nextCats = Array.isArray(data.catNames) ? normalizeCats(data.catNames) : state.catNames.slice();
+        nextExpenses.forEach(function(e){ if(nextCats.indexOf(e.cat) < 0 && nextCats.length < 30) nextCats.push(e.cat); });
         var valor = Number(data.valor);
         var next = {
           valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120,
-          entries: dedupeIds(mapped)
+          entries: dedupeIds(mapped),
+          expenses: nextExpenses,
+          catNames: nextCats
         };
         if(!confirm("Substituir os dados atuais pelo backup?")) return;
         var oldState = state;
@@ -1770,6 +2247,7 @@
           return;
         }
         resetForm();
+        resetGasForm();
         render();
         alert("Backup restaurado.");
       }catch(err){
@@ -1780,16 +2258,19 @@
   });
 
   $("#btnClear").addEventListener("click", function(){
-    if(!state.entries.length){ alert("Não há diárias para apagar."); return; }
-    if(confirm("Apagar TODAS as diárias? Isso não pode ser desfeito. Sugestão: baixe um backup antes.")){
-      var oldEntries = state.entries;
+    if(!state.entries.length && !state.expenses.length){ alert("Não há dados para apagar."); return; }
+    if(confirm("Apagar TODAS as diárias e gastos? Isso não pode ser desfeito. Sugestão: baixe um backup antes.")){
+      var oldEntries = state.entries, oldExpenses = state.expenses;
       state.entries = [];
+      state.expenses = [];
       if(!saveState()){
         state.entries = oldEntries;
+        state.expenses = oldExpenses;
         render();
         return;
       }
       resetForm();
+      resetGasForm();
       render();
     }
   });
@@ -1808,6 +2289,10 @@
   $("#fUnit").value = numToInput(weekdayValueFor(todayISO()));
   syncConfigValues();
   renderQuickChips();
+  fillCatSelect();
+  renderCatChips();
+  resetGasForm();
+  activateTab("dash", { keepScroll: true });
   updatePreview();
   render();
 })();
