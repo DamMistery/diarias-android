@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private static final int MAX_BACKUP_BYTES = 8000000;
 
     private WebView web;
+    private LocalLLM localLLM;
     private String pendingContent;
     private String pendingImport;
     private boolean pageReady;
@@ -88,6 +89,8 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new BackupBridge(), "AndroidApp");
+        localLLM = new LocalLLM(this, web);
+        web.addJavascriptInterface(localLLM, "AndroidLLM");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
         handleViewIntent(getIntent());
@@ -242,6 +245,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (localLLM != null) {
+            localLLM.shutdown();
+            localLLM = null;
+        }
         if (web != null) {
             web.destroy();
             web = null;
