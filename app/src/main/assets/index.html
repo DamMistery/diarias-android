@@ -322,6 +322,9 @@
   .msg{max-width:86%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45;word-wrap:break-word}
   .msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
   .msg.bot{align-self:flex-start;background:var(--input);border:1px solid var(--line);color:var(--ink);border-bottom-left-radius:5px}
+  .ai-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .ai-acts button{border:1px solid var(--accent);background:var(--card);color:var(--accent-d);font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px}
+  .ai-acts button:active{background:var(--accent-soft)}
   .ai-chips{display:flex;gap:7px;overflow-x:auto;padding:9px 0 10px;scrollbar-width:none}
   .ai-chips::-webkit-scrollbar{display:none}
   .ai-chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);font-size:12px;font-weight:600;padding:7px 11px;border-radius:999px}
@@ -591,6 +594,8 @@
       <button type="button" data-q="Quanto tenho a receber?">A receber</button>
       <button type="button" data-q="Qual minha média por diária?">Média</button>
       <button type="button" data-q="Simular 5 diárias a 150">Simular</button>
+      <button type="button" data-q="Quanto gastei este mês">Gastos do mês</button>
+      <button type="button" data-q="Qual meu saldo?">Saldo</button>
     </div>
     <form class="ai-form" id="aiForm">
       <input type="text" id="aiInput" placeholder="Ex.: quanto ganhei em novembro?" autocomplete="off" maxlength="140">
@@ -678,7 +683,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.6</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.7</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1345,7 +1350,7 @@
     $("#chart").innerHTML = s.join("");
   }
 
-  var AI_HELP = "Posso calcular a partir das suas diárias: total, recebido, a receber, quantidade, média por diária, resumo do mês e simulações.\nExemplos:\n• Quanto tenho a receber?\n• Quanto ganhei em novembro?\n• Média por diária\n• Simular 5 diárias a 150";
+  var AI_HELP = "Posso calcular a partir das suas diárias e gastos: total, recebido, a receber, gastos por categoria, saldo, média, resumo do mês e simulações.\nExemplos:\n• Quanto tenho a receber?\n• Quanto gastei este mês?\n• Gastos por categoria\n• Qual meu saldo?\n• Simular 5 diárias a 150";
   var MONTH_NAMES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   var MONTH_WORDS = [
     ["janeiro",0],["fevereiro",1],["marco",2],["abril",3],["maio",4],["junho",5],
@@ -1374,8 +1379,42 @@
     var list = Object.keys(years).sort(function(a, b){ return Number(b) - Number(a); });
     return list.length ? Number(list[0]) : new Date().getFullYear();
   }
+  function aiIsoDate(d){
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function aiRange(from, to, label){
+    return { kind: "range", from: aiIsoDate(from), to: aiIsoDate(to), label: label };
+  }
+  function aiAddDays(base, n){
+    var d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    d.setDate(d.getDate() + n);
+    return d;
+  }
   function aiPeriod(t){
     var now = new Date();
+    if(/\b(hoje|nesse dia|neste dia)\b/.test(t)){
+      return { kind: "day", day: aiIsoDate(now), label: " hoje" };
+    }
+    if(/\b(ontem|dia anterior)\b/.test(t)){
+      return { kind: "day", day: aiIsoDate(aiAddDays(now, -1)), label: " ontem" };
+    }
+    if(/\b(semana passada|ultima semana|semana anterior)\b/.test(t)){
+      var start = aiAddDays(now, -(((now.getDay() + 6) % 7) + 7));
+      return aiRange(start, aiAddDays(start, 6), " na semana passada");
+    }
+    if(/\b(esta semana|essa semana|nesta semana|nessa semana|semana atual)\b/.test(t)){
+      var monday = aiAddDays(now, -((now.getDay() + 6) % 7));
+      return aiRange(monday, now, " nesta semana");
+    }
+    var lastN = t.match(/\b(?:ultimos|ultimas)\s+(\d{1,3})\s+dias?\b/);
+    if(lastN){
+      var n = Number(lastN[1]);
+      if(n > 0 && n <= 365){
+        return aiRange(aiAddDays(now, -(n - 1)), now, " nos últimos " + n + " dias");
+      }
+    }
     if(/\b(mes passado|mes anterior)\b/.test(t)){
       var d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       return aiMonthPeriod(d.getFullYear(), d.getMonth());
@@ -1405,7 +1444,38 @@
     if(p.kind === "year"){
       return state.entries.filter(function(e){ return e.date.slice(0, 4) === String(p.year); });
     }
+    if(p.kind === "day"){
+      return state.entries.filter(function(e){ return e.date === p.day; });
+    }
+    if(p.kind === "range"){
+      return state.entries.filter(function(e){ return e.date >= p.from && e.date <= p.to; });
+    }
     return state.entries.filter(function(e){ return e.date.slice(0, 7) === p.key; });
+  }
+  function aiExpenses(p){
+    if(p.kind === "all") return state.expenses;
+    if(p.kind === "year"){
+      return state.expenses.filter(function(e){ return e.date.slice(0, 4) === String(p.year); });
+    }
+    if(p.kind === "day"){
+      return state.expenses.filter(function(e){ return e.date === p.day; });
+    }
+    if(p.kind === "range"){
+      return state.expenses.filter(function(e){ return e.date >= p.from && e.date <= p.to; });
+    }
+    return state.expenses.filter(function(e){ return e.date.slice(0, 7) === p.key; });
+  }
+  function aiExpAgg(list){
+    var o = { total: 0, paid: 0, pend: 0, count: list.length, cats: {} };
+    list.forEach(function(e){
+      o.total += e.value;
+      if(e.pago) o.paid += e.value;
+      o.cats[e.cat] = (o.cats[e.cat] || 0) + e.value;
+    });
+    o.total = round2(o.total);
+    o.paid = round2(o.paid);
+    o.pend = round2(o.total - o.paid);
+    return o;
   }
   function aiAgg(list){
     var o = { total: 0, paid: 0, pend: 0, qty: 0, count: list.length };
@@ -1455,6 +1525,30 @@
     if(!explicitUnit) unit = Number(state.valor) || 0;
     return { qty: qty, unit: unit, total: round2(qty * unit), explicitUnit: explicitUnit };
   }
+  function aiFollow(t){
+    if(/\b(saldo|sobrou|sobra|lucro|resultado|quanto ficou)\b/.test(t)){
+      return [{ act:"tab-gas", label:"Abrir Gastos" }, { act:"tab-graf", label:"Ver gráfico" }];
+    }
+    if(/\b(gasto|gastos|gastei|gastando|despesa|despesas|paguei|a pagar)\b/.test(t)){
+      return [{ act:"tab-gas", label:"Abrir Gastos" }];
+    }
+    if(/\b(pendente|pendentes|falta|a receber|receber|devendo|nao recebi)\b/.test(t)){
+      return [{ act:"filter-pend", label:"Ver pendentes" }, { act:"pay", label:"Registrar recebimento" }];
+    }
+    var sim = aiSimulation(t);
+    if(sim){
+      return [{ act:"use-sim", label:"Usar no formulário", qty: sim.qty, unit: sim.unit }];
+    }
+    if(/\b(resumo|media|total|ganhei|recebi|quanto|situacao)\b/.test(t)){
+      return [{ act:"tab-graf", label:"Ver gráfico" }, { act:"tab-cal", label:"Calendário" }];
+    }
+    return [
+      { act:"ask", q:"Quanto tenho a receber?", label:"A receber" },
+      { act:"ask", q:"Quanto gastei este mês?", label:"Gastos do mês" },
+      { act:"ask", q:"Qual meu saldo?", label:"Saldo" },
+      { act:"ask", q:"Simular 5 diárias a 150", label:"Simular" }
+    ];
+  }
   function aiAnswer(q){
     var t = aiNormalize(q);
     if(!t.trim()) return "Escreva uma pergunta.";
@@ -1475,6 +1569,52 @@
         a = aiAgg(list);
       }
       return aiSummary(p, a);
+    }
+
+    if(/\b(saldo|sobrou|sobra|lucro|resultado|quanto ficou)\b/.test(t)){
+      var saldoExp = aiExpAgg(aiExpenses(p));
+      var saldo = round2(a.paid - saldoExp.total);
+      var sm = "Recebido " + money.format(a.paid) + " − gastos " + money.format(saldoExp.total) + " = saldo de " + money.format(saldo) + p.label + ".";
+      if(a.pend > 0.004) sm += "\nAinda tem " + money.format(a.pend) + " a receber.";
+      if(saldoExp.pend > 0.004) sm += " E " + money.format(saldoExp.pend) + " em gastos a pagar.";
+      if(saldo < 0) sm += "\nVocê gastou mais do que recebeu" + p.label + ".";
+      return sm;
+    }
+
+    var gasTalk = /\b(gasto|gastos|gastei|gastando|despesa|despesas|paguei)\b/.test(t);
+    var gasPay = /\b(a pagar|contas a pagar|tenho que pagar)\b/.test(t);
+    if(gasTalk || gasPay){
+      var gl = aiExpenses(p);
+      var g = aiExpAgg(gl);
+      if(!gl.length) return "Nenhum gasto" + p.label + ".";
+      if(/\b(maior|mais caro|mais cara|maior gasto)\b/.test(t)){
+        var top = gl.slice().sort(function(x, y){ return y.value - x.value; })[0];
+        return "Seu maior gasto" + p.label + " foi " + top.desc + " (" + top.cat + ") em " + dateLabel(top.date) + ": " + money.format(top.value) + ".";
+      }
+      if(/\b(categoria|categorias|por onde|onde gastei|onde foi)\b/.test(t)){
+        var cats = Object.keys(g.cats).map(function(k){ return { cat: k, val: g.cats[k] }; })
+          .sort(function(x, y){ return y.val - x.val; });
+        var lines = cats.slice(0, 6).map(function(x){
+          return x.cat + " — " + money.format(x.val) + " (" + Math.round(x.val / g.total * 100) + "%)";
+        });
+        var extra = cats.length > 6 ? "\n… e mais " + (cats.length - 6) + "." : "";
+        return "Gastos" + p.label + ": " + money.format(g.total) + "\n" + lines.join("\n") + extra;
+      }
+      var gm = "Gastos" + p.label + ": " + money.format(g.total) + " em " + g.count + (g.count === 1 ? " lançamento." : " lançamentos.");
+      if(g.pend > 0.004) gm += "\nPago " + money.format(g.paid) + " · a pagar " + money.format(g.pend) + ".";
+      else gm += "\nTudo pago.";
+      return gm;
+    }
+
+    if(/\b(ultima|ultimo|mais recente)\b/.test(t) && /\b(diaria|dia|lancei|trabalhei)\b/.test(t)){
+      var last = list.slice().sort(function(x, y){
+        if(x.date !== y.date) return x.date < y.date ? 1 : -1;
+        return x.id < y.id ? 1 : -1;
+      })[0];
+      if(!last) return "Ainda não há diárias" + p.label + ".";
+      var lm = "Sua última diária foi em " + dateLabel(last.date) + ": " + qtyText(last.qty) + " a " + money.format(last.unit) + " (" + money.format(totalOf(last)) + ").";
+      lm += remainingOf(last) > 0.004 ? " Falta receber " + money.format(remainingOf(last)) + "." : " Já está paga.";
+      return lm;
     }
 
     var sim = aiSimulation(t);
@@ -1534,18 +1674,32 @@
 
   var aiChat = $("#aiChat");
   var aiGreeted = false;
-  function aiBubble(role, text){
-    aiChat.innerHTML += '<div class="msg ' + role + '">' + esc(text).replace(/\n/g, "<br>") + '</div>';
+  function aiBubble(role, text, actions){
+    var html = '<div class="msg ' + role + '">' + esc(text).replace(/\n/g, "<br>");
+    if(actions && actions.length){
+      html += '<div class="ai-acts">' + actions.map(function(a){
+        var attrs = ' data-ai-act="' + esc(a.act) + '"';
+        if(a.q != null) attrs += ' data-q="' + esc(a.q) + '"';
+        if(a.qty != null) attrs += ' data-qty="' + esc(a.qty) + '"';
+        if(a.unit != null) attrs += ' data-unit="' + esc(a.unit) + '"';
+        return '<button type="button"' + attrs + '>' + esc(a.label) + '</button>';
+      }).join("") + '</div>';
+    }
+    aiChat.innerHTML += html + '</div>';
     aiChat.scrollTop = 999999;
   }
   function aiAsk(text){
     text = String(text == null ? "" : text).trim();
     if(!text) return;
     aiBubble("user", text);
-    var answer;
-    try{ answer = aiAnswer(text); }
-    catch(err){ answer = "Não consegui calcular isso. Tente reformular a pergunta."; }
-    aiBubble("bot", answer);
+    var answer, follow = null;
+    try{
+      answer = aiAnswer(text);
+      follow = aiFollow(aiNormalize(text));
+    }catch(err){
+      answer = "Não consegui calcular isso. Tente reformular a pergunta.";
+    }
+    aiBubble("bot", answer, follow);
   }
 
   function updatePreview(){
@@ -1888,6 +2042,39 @@
   $("#aiChips").addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-q]");
     if(b) aiAsk(b.dataset.q);
+  });
+  $("#aiChat").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-ai-act]");
+    if(!b) return;
+    var act = b.dataset.aiAct;
+    if(act === "tab-gas"){
+      activateTab("gas");
+    }else if(act === "tab-cal"){
+      activateTab("cal");
+    }else if(act === "tab-graf"){
+      activateTab("graf");
+    }else if(act === "pay"){
+      activateTab("dash");
+      openPay();
+    }else if(act === "filter-pend"){
+      activeFilter = "pendente";
+      Array.prototype.forEach.call(document.querySelectorAll("#filters button"), function(x){
+        x.classList.toggle("active", x.dataset.f === "pendente");
+      });
+      render();
+      activateTab("dash");
+    }else if(act === "use-sim"){
+      var qv = Number(b.dataset.qty), uv = Number(b.dataset.unit);
+      if(qv > 0 && isFinite(uv)){
+        activateTab("dash");
+        $("#fQty").value = numToInput(qv);
+        $("#fUnit").value = numToInput(uv);
+        updatePreview();
+        $("#fQty").closest(".card").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }else if(act === "ask" && b.dataset.q){
+      aiAsk(b.dataset.q);
+    }
   });
 
   function monthTitle(d){
