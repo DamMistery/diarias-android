@@ -531,7 +531,15 @@
   </section>
   </section><!-- fecha mainCal -->
 
-  <section id="mainGraf" style="display:none">
+  <section id="mainGrafico" style="display:none">
+  <div class="area-seg" id="grafSeg" role="tablist" aria-label="Tipo de gráfico" style="margin-bottom:12px">
+    <button type="button" id="grafTab-diarias" data-gtab="diarias" class="active" aria-selected="true">Diárias</button>
+    <button type="button" id="grafTab-salario" data-gtab="salario" aria-selected="false">Salário</button>
+    <button type="button" id="grafTab-gastos" data-gtab="gastos" aria-selected="false">Gastos</button>
+    <button type="button" id="grafTab-geral" data-gtab="geral" aria-selected="false">Geral</button>
+  </div>
+
+  <div id="grafBodyDiarias">
   <section class="card" id="chartCard">
     <h2>Ganhos por mês</h2>
     <p class="chart-note" id="chartNote"></p>
@@ -547,7 +555,48 @@
     <p class="chart-note" id="grafDetailNote"></p>
     <div id="grafDetail"></div>
   </section>
-  </section><!-- fecha mainGraf -->
+  </div>
+
+  <div id="grafBodySalario" style="display:none">
+  <section class="card">
+    <h2>Salário por mês</h2>
+    <p class="chart-note" id="salChartNote"></p>
+    <div id="salChart" class="chart"></div>
+    <div class="chart-legend">
+      <span><i class="dot total"></i>Líquido total</span>
+      <span><i class="dot recv"></i>Líquido recebido</span>
+      <span class="win">últimos 12 meses · valores em R$</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Detalhe por mês</h2>
+    <p class="chart-note" id="salGrafDetailNote"></p>
+    <div id="salGrafDetail"></div>
+  </section>
+  </div>
+
+  <div id="grafBodyGastos" style="display:none">
+    <div id="gasResumo"></div>
+  </div>
+
+  <div id="grafBodyGeral" style="display:none">
+  <section class="card">
+    <h2>Conta do mês: entrou × saiu</h2>
+    <p class="chart-note" id="geralChartNote"></p>
+    <div id="geralChart" class="chart"></div>
+    <div class="chart-legend">
+      <span><i class="dot recv"></i>Entrou</span>
+      <span><i class="dot pend"></i>Saiu</span>
+      <span class="win">últimos 12 meses · valores em R$</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Saldo por mês</h2>
+    <p class="chart-note" id="geralGrafDetailNote"></p>
+    <div id="geralGrafDetail"></div>
+  </section>
+  </div>
+  </section><!-- fecha mainGrafico -->
 
   <section id="mainGas" style="display:none">
   <section class="card">
@@ -611,10 +660,6 @@
 
   <div id="gLista"></div>
   </section><!-- fecha mainGas -->
-
-  <section id="mainGasResumo" style="display:none">
-    <div id="gasResumo"></div>
-  </section><!-- fecha mainGasResumo -->
 
   <section id="mainSal" style="display:none">
   <section class="card">
@@ -904,6 +949,7 @@
   var salCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
   var geralCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
   var salEditingDate = null;
+  var grafSubtab = "diarias";
   var gasEditingId = null;
   var currentTab = "dash";
   var currentArea = "diarias";
@@ -1303,6 +1349,7 @@
     renderGas();
     renderSal();
     renderGeral();
+    renderGrafico();
     var pend = 0, paid = 0;
     state.entries.forEach(function(e){
       paid += paidOf(e);
@@ -1831,6 +1878,112 @@
         " · " + qtyLabel(qSum) + " · total " + money.format(round2(tSum)) +
         " · recebido " + money.format(round2(pSum)) + " · falta " + money.format(round2(tSum - pSum)) + ".";
     }
+  }
+  function grafPairChart(el, data, colorA, colorB, aria){
+    if(!el) return;
+    var W = 560, H = 232, PL = 46, PR = 8, PT = 12, PB = 44;
+    var plotW = W - PL - PR, plotH = H - PT - PB, base = PT + plotH;
+    var gw = plotW / data.length;
+    var vals = data.reduce(function(acc, d){ acc.push(d.a, d.b); return acc; }, []);
+    var max = niceMax(Math.max.apply(null, vals.concat([0])));
+    var barW = Math.min(13, gw * 0.30);
+    var s = [];
+    s.push('<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(aria) + '">');
+    [0, 0.5, 1].forEach(function(f){
+      var y = base - plotH * f;
+      s.push('<line x1="' + PL + '" y1="' + y + '" x2="' + (W - PR) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1" ' + (f === 0 ? '' : 'stroke-dasharray="3 4"') + '/>');
+      s.push('<text x="' + (PL - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + kFmt(max * f) + '</text>');
+    });
+    data.forEach(function(d, i){
+      var x0 = PL + i * gw + gw / 2;
+      var hA = max > 0 ? (d.a / max) * plotH : 0;
+      var hB = max > 0 ? (d.b / max) * plotH : 0;
+      if(hA > 0) s.push('<rect x="' + (x0 - barW - 1) + '" y="' + (base - hA) + '" width="' + barW + '" height="' + hA + '" rx="3" fill="' + colorA + '"><title>' + esc(d.tip) + '</title></rect>');
+      if(hB > 0) s.push('<rect x="' + (x0 + 1) + '" y="' + (base - hB) + '" width="' + barW + '" height="' + hB + '" rx="3" fill="' + colorB + '"><title>' + esc(d.tip) + '</title></rect>');
+      s.push('<text x="' + x0 + '" y="' + (base + 17) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + d.short + '</text>');
+      if(i === 0 || d.short === "jan") s.push('<text x="' + x0 + '" y="' + (base + 31) + '" text-anchor="middle" font-size="10.5" fill="var(--muted)">' + d.year + '</text>');
+    });
+    s.push('</svg>');
+    el.innerHTML = s.join("");
+  }
+  function renderSalGraf(){
+    var rows = chartSeries(12).map(function(d){
+      var sm = salaryMonth(d.key);
+      return { key: d.key, short: d.short, year: d.year, a: Math.max(0, sm.net), b: Math.max(0, sm.netPaid), sm: sm,
+        tip: d.short + "/" + d.year + ": líquido " + money.format(sm.net) + " · recebido " + money.format(sm.netPaid) };
+    });
+    var sumA = 0, sumB = 0;
+    rows.forEach(function(r){ sumA += r.a; sumB += r.b; });
+    var note = document.getElementById("salChartNote");
+    var el = document.getElementById("salChart");
+    if(sumA <= 0.004 && sumB <= 0.004){
+      if(note) note.textContent = "Sem salário nos últimos 12 meses.";
+      if(el) el.innerHTML = '<div class="empty">Nenhum salário, extra ou falta nos últimos 12 meses.</div>';
+    } else {
+      if(note) note.textContent = "Líquido total: " + money.format(round2(sumA)) + " · Líquido recebido: " + money.format(round2(sumB)) + ".";
+      grafPairChart(el, rows, "var(--accent)", "var(--ok)", "Salário por mês nos últimos 12 meses");
+    }
+    var det = document.getElementById("salGrafDetail");
+    if(det){
+      var withSal = rows.filter(function(r){ return r.sm.base > 0 || r.sm.extra > 0 || r.sm.falta > 0; });
+      var dn = document.getElementById("salGrafDetailNote");
+      if(dn) dn.textContent = withSal.length ? withSal.length + (withSal.length === 1 ? " mês com salário" : " meses com salário") : "";
+      det.innerHTML = withSal.length ? withSal.slice().reverse().map(function(r){
+        var name = MONTHS[Number(r.key.slice(5, 7)) - 1] + "/" + r.key.slice(2, 4);
+        var sub = "fixo " + money.format(r.sm.base) + " + extras " + money.format(r.sm.extra) +
+          (r.sm.extraPend > 0.004 ? " (a receber " + money.format(r.sm.extraPend) + ")" : "") +
+          " − faltas " + money.format(r.sm.falta) + " · recebido " + money.format(r.sm.netPaid);
+        return '<div class="graf-row"><div><div class="nm">' + esc(name) + '</div><div class="mt2">' + sub + '</div></div>' +
+          '<div class="vl">' + money.format(r.sm.net) + '</div></div>';
+      }).join("") : '<div class="empty">Sem salário lançado.</div>';
+    }
+  }
+  function renderGeralGraf(){
+    var rows = chartSeries(12).map(function(d){
+      var f = finMonth(d.key);
+      return { key: d.key, short: d.short, year: d.year, a: Math.max(0, f.entrou), b: Math.max(0, f.saiu), f: f,
+        tip: d.short + "/" + d.year + ": entrou " + money.format(f.entrou) + " · saiu " + money.format(f.saiu) + " · saldo " + money.format(f.saldo) };
+    });
+    var sumA = 0, sumB = 0;
+    rows.forEach(function(r){ sumA += r.a; sumB += r.b; });
+    var note = document.getElementById("geralChartNote");
+    var el = document.getElementById("geralChart");
+    if(sumA <= 0.004 && sumB <= 0.004){
+      if(note) note.textContent = "Sem movimentação nos últimos 12 meses.";
+      if(el) el.innerHTML = '<div class="empty">Nenhuma entrada ou saída nos últimos 12 meses.</div>';
+    } else {
+      if(note) note.textContent = "Entrou: " + money.format(round2(sumA)) + " · Saiu: " + money.format(round2(sumB)) + ".";
+      grafPairChart(el, rows, "var(--ok)", "var(--red)", "Entrou × saiu por mês nos últimos 12 meses");
+    }
+    var det = document.getElementById("geralGrafDetail");
+    if(det){
+      var act = rows.filter(function(r){ return r.f.entrou !== 0 || r.f.saiu !== 0 || r.f.aReceber !== 0 || r.f.aPagar !== 0; });
+      var dn = document.getElementById("geralGrafDetailNote");
+      if(dn) dn.textContent = act.length ? act.length + (act.length === 1 ? " mês com movimentação" : " meses com movimentação") : "";
+      det.innerHTML = act.length ? act.slice().reverse().map(function(r){
+        var name = MONTHS[Number(r.key.slice(5, 7)) - 1] + "/" + r.key.slice(2, 4);
+        var sub = "entrou " + money.format(r.f.entrou) + " · saiu " + money.format(r.f.saiu) +
+          " · falta entrar " + money.format(r.f.aReceber) + " · falta pagar " + money.format(r.f.aPagar) +
+          " · projetado " + money.format(r.f.proj);
+        return '<div class="graf-row"><div><div class="nm">' + esc(name) + '</div><div class="mt2">' + sub + '</div></div>' +
+          '<div class="vl">' + money.format(r.f.saldo) + '</div></div>';
+      }).join("") : '<div class="empty">Sem movimentação.</div>';
+    }
+  }
+  function renderGrafico(){
+    ["diarias","salario","gastos","geral"].forEach(function(k){
+      var btn = document.getElementById("grafTab-" + k);
+      if(btn){
+        btn.classList.toggle("active", grafSubtab === k);
+        btn.setAttribute("aria-selected", grafSubtab === k ? "true" : "false");
+      }
+      var body = document.getElementById("grafBody" + (k === "diarias" ? "Diarias" : k === "salario" ? "Salario" : k === "gastos" ? "Gastos" : "Geral"));
+      if(body) body.style.display = grafSubtab === k ? "" : "none";
+    });
+    if(grafSubtab === "salario") renderSalGraf();
+    else if(grafSubtab === "gastos") renderGasResumo();
+    else if(grafSubtab === "geral") renderGeralGraf();
+    else renderChart();
   }
   function renderChart(){
     renderGrafDetail();
@@ -3514,9 +3667,9 @@
   }
 
   // Hotbar inferior: telas, rotulos por area e gestos
-  var TAB_AREA = { dash: "diarias", cal: "diarias", graf: "diarias", gas: "gastos", gasresumo: "gastos", sal: "salario", geral: "geral" };
-  var TAB_SECTION = { dash:"mainDash", cal:"mainCal", graf:"mainGraf", gas:"mainGas", gasresumo:"mainGasResumo", sal:"mainSal", geral:"mainGeral", ia:"mainIA", config:"mainConfig" };
-  var TAB_BTN = { dash:"tabDash", cal:"tabCal", graf:"tabGraf", gas:"tabDash", gasresumo:"tabGraf", sal:"tabDash", geral:"tabDash", ia:"tabIA", config:"tabConfig" };
+  var TAB_AREA = { dash: "diarias", cal: "diarias", gas: "gastos", sal: "salario", geral: "geral" };
+  var TAB_SECTION = { dash:"mainDash", cal:"mainCal", graf:"mainGrafico", gas:"mainGas", sal:"mainSal", geral:"mainGeral", ia:"mainIA", config:"mainConfig" };
+  var TAB_BTN = { dash:"tabDash", cal:"tabCal", graf:"tabGraf", gas:"tabDash", sal:"tabDash", geral:"tabDash", ia:"tabIA", config:"tabConfig" };
   var ALL_TAB_BTNS = ["tabDash","tabCal","tabGraf","tabIA","tabConfig"];
   function canonTab(tab){
     if(tab === "gas" || tab === "sal" || tab === "geral") return "dash";
@@ -3525,7 +3678,10 @@
   }
   function tabFor(slot, area){
     if(slot === "dash") return area === "gastos" ? "gas" : area === "salario" ? "sal" : area === "geral" ? "geral" : "dash";
-    if(slot === "graf") return area === "gastos" ? "gasresumo" : area === "salario" ? "sal" : area === "geral" ? "geral" : "graf";
+    if(slot === "graf"){
+      grafSubtab = area === "gastos" ? "gastos" : area === "salario" ? "salario" : area === "geral" ? "geral" : "diarias";
+      return "graf";
+    }
     return slot;
   }
   function hotSlots(){
@@ -3537,9 +3693,9 @@
     var ger = currentArea === "geral";
     var dl = $("#hotDashLabel"), gl = $("#hotGrafLabel"), cal = $("#tabCal"), gf = $("#tabGraf");
     if(dl) dl.textContent = ger ? "Geral" : sal ? "Salário" : gas ? "Gastos" : "Dashboard";
-    if(gl) gl.textContent = (gas || sal) ? "Resumo" : "Gráfico";
+    if(gl) gl.textContent = "Gráfico";
     if(cal) cal.hidden = gas || sal || ger;
-    if(gf) gf.hidden = ger;
+    if(gf) gf.hidden = false;
     var canon = canonTab(currentTab);
     ALL_TAB_BTNS.forEach(function(id){
       var el = document.getElementById(id);
@@ -3555,6 +3711,9 @@
       currentTab = tab;
       currentArea = area;
       lastTab[area] = tab;
+    }else if(tab === "graf"){
+      currentTab = "graf";
+      lastTab[currentArea] = "graf";
     }else if(tab === "ia" || tab === "config"){
       currentTab = tab;
     }else{
@@ -3583,7 +3742,7 @@
       if(ht) ht.textContent = currentArea === "diarias" ? "Minhas diárias" : currentArea === "salario" ? "Meu salário" : currentArea === "geral" ? "Geral" : "Meus gastos";
       if(hs) hs.textContent = currentArea === "diarias" ? "Conte os dias e veja quanto tem a receber" : currentArea === "salario" ? "Salário fixo, extras e faltas do mês" : currentArea === "geral" ? "A receber, salário e gastos — sua conta do mês" : "Controle o que sai, por categoria";
     }
-    if(tab === "graf") renderChart();
+    if(tab === "graf") renderGrafico();
     if(tab === "cal") refreshCal();
     if(tab === "gas" || tab === "gasresumo") renderGas();
     if(tab === "sal") renderSal();
@@ -3597,17 +3756,26 @@
   $("#tabGraf").addEventListener("click", function(){ activateTab(tabFor("graf", currentArea)); });
   $("#tabIA").addEventListener("click", function(){ activateTab("ia"); });
   $("#tabConfig").addEventListener("click", function(){ activateTab("config"); });
-  $("#areaDiarias").addEventListener("click", function(){ activateTab(lastTab.diarias); });
-  $("#areaGastos").addEventListener("click", function(){ activateTab(lastTab.gastos); });
-  $("#areaSalario").addEventListener("click", function(){ activateTab(lastTab.salario); });
-  $("#areaGeral").addEventListener("click", function(){ activateTab(lastTab.geral); });
+  $("#areaDiarias").addEventListener("click", function(){ if(lastTab.diarias === "graf") grafSubtab = "diarias"; activateTab(lastTab.diarias); });
+  $("#areaGastos").addEventListener("click", function(){ if(lastTab.gastos === "graf") grafSubtab = "gastos"; activateTab(lastTab.gastos); });
+  $("#areaSalario").addEventListener("click", function(){ if(lastTab.salario === "graf") grafSubtab = "salario"; activateTab(lastTab.salario); });
+  $("#areaGeral").addEventListener("click", function(){ if(lastTab.geral === "graf") grafSubtab = "geral"; activateTab(lastTab.geral); });
+  ["diarias","salario","gastos","geral"].forEach(function(k){
+    var b = document.getElementById("grafTab-" + k);
+    if(b) b.addEventListener("click", function(){
+      grafSubtab = k;
+      renderGrafico();
+    });
+  });
   $("#geralPrev").addEventListener("click", function(){
     geralCursor.setMonth(geralCursor.getMonth() - 1, 1);
     renderGeral();
+    renderGrafico();
   });
   $("#geralNext").addEventListener("click", function(){
     geralCursor.setMonth(geralCursor.getMonth() + 1, 1);
     renderGeral();
+    renderGrafico();
   });
 
   // Gestos: deslizar na hotbar troca de tela
