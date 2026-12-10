@@ -683,7 +683,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.7</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.8</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -2263,6 +2263,8 @@
       if(el) el.style.display = t === tab ? "" : "none";
     });
     syncHotbar();
+    var topnav = $("#topnav");
+    if(topnav) topnav.style.display = (tab === "dash" || tab === "gas") ? "" : "none";
     var ht = $("#headTitle"), hs = $("#headSub");
     if(tab === "ia"){
       if(ht) ht.textContent = "Assistente";
