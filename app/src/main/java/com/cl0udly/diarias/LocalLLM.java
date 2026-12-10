@@ -178,15 +178,15 @@ public class LocalLLM {
                 try {
                     LlamaModel m = ensureLoaded();
                     List<ChatMessage> messages = new ArrayList<>();
-                    messages.add(new ChatMessage("developer", systemPrompt == null ? "" : systemPrompt));
+                    messages.add(new ChatMessage("system", systemPrompt == null ? "" : systemPrompt));
                     messages.add(new ChatMessage("user", clean));
                     InferenceParameters params = new InferenceParameters("")
                             .withMessages(messages)
                             .withToolsJson(toolsJson == null || toolsJson.trim().isEmpty() ? "[]" : toolsJson)
-                            .withNPredict(160)
-                            .withTemperature(0.1f)
-                            .withTopK(10)
-                            .withTopP(0.9f)
+                            .withNPredict(96)
+                            .withTemperature(0.0f)
+                            .withTopK(1)
+                            .withTopP(1.0f)
                             .withRepeatPenalty(1.05f)
                             .withStopStrings("<end_function_call>");
                     String raw = m.chatCompleteText(params);
@@ -250,7 +250,7 @@ public class LocalLLM {
                         .setBatchSize(256)
                         .setGpuLayers(0)
                         .setSeed(42L)
-                        .setTemp(0.1f)
+                        .setTemp(0.0f)
                         .setTopK(10)
                         .setTopP(0.9f)
                         .enableJinja();
