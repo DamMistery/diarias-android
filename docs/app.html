@@ -670,14 +670,15 @@
   <section class="card cfg-card">
     <h2>Backup e dados</h2>
     <div class="tools">
-      <button class="tool-btn" id="btnExport">Baixar backup (JSON)</button>
+      <button class="tool-btn" id="btnExport">Baixar backup seguro</button>
       <button class="tool-btn" id="btnImportTrigger">Restaurar backup</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <input type="file" id="importFile" accept=".diarias,.json,application/vnd.diarias.backup,application/json,text/plain" hidden>
       <button class="tool-btn danger" id="btnClear">Apagar tudo</button>
+      <p class="modal-sub" style="margin:2px 0 0">O arquivo <b>.diarias</b> é criptografado: só o app Diárias consegue restaurar. Backups <b>.json</b> antigos continuam funcionando.</p>
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.5</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.6</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -2304,71 +2305,146 @@
     }catch(err){}
   }
 
-  $("#btnExport").addEventListener("click", function(){
-    var name = "diarias-backup-" + todayISO() + ".json";
-    var text = JSON.stringify(state, null, 2);
-    if(window.AndroidApp && window.AndroidApp.saveBackup){
-      window.AndroidApp.saveBackup(name, text);
+  var BACKUP_MIME = "application/vnd.diarias.backup";
+  var BACKUP_ITER = 200000;
+  var MAX_BACKUP_CHARS = 8000000;
+  var BACKUP_SECRET = ["cl0udly", "diarias", "backup", "seguro", "v2", "qp7R", "m4Zx", "9Lk2", "w8Tn"].join("|");
+  function bytesToB64(bytes){
+    var bin = "", i, n = bytes.length, chunk = 8192;
+    for(i = 0; i < n; i += chunk){
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunk, n)));
+    }
+    return btoa(bin);
+  }
+  function b64ToBytes(str){
+    var bin = atob(String(str || ""));
+    var out = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function backupKey(salt){
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(BACKUP_SECRET), { name: "PBKDF2" }, false, ["deriveKey"]).then(function(base){
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: BACKUP_ITER, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    });
+  }
+  function encryptBackup(data){
+    if(!(window.crypto && crypto.subtle && crypto.getRandomValues && window.TextEncoder)) return Promise.reject(new Error("sem criptografia"));
+    var salt = crypto.getRandomValues(new Uint8Array(16));
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var plain = new TextEncoder().encode(JSON.stringify(data));
+    return backupKey(salt).then(function(key){
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, plain);
+    }).then(function(ct){
+      return JSON.stringify({
+        format: "diarias-backup",
+        version: 2,
+        alg: "AES-256-GCM",
+        kdf: "PBKDF2-SHA256",
+        iterations: BACKUP_ITER,
+        salt: bytesToB64(salt),
+        iv: bytesToB64(iv),
+        data: bytesToB64(new Uint8Array(ct))
+      });
+    });
+  }
+  function decryptBackup(env){
+    if(!(window.crypto && crypto.subtle && window.TextDecoder)) return Promise.reject(new Error("sem criptografia"));
+    if(env.iterations !== BACKUP_ITER || !env.salt || !env.iv || !env.data) return Promise.reject(new Error("formato"));
+    var salt = b64ToBytes(env.salt), iv = b64ToBytes(env.iv), data = b64ToBytes(env.data);
+    if(salt.length !== 16 || iv.length !== 12 || !data.length) return Promise.reject(new Error("formato"));
+    return backupKey(salt).then(function(key){
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, data);
+    }).then(function(buf){
+      return JSON.parse(new TextDecoder().decode(buf));
+    });
+  }
+  function restoreBackupData(data){
+    if(!data || !Array.isArray(data.entries) || data.entries.length > MAX_ENTRIES) throw new Error("bad");
+    if(!data.entries.length && !(Array.isArray(data.expenses) && data.expenses.length)) throw new Error("bad");
+    var mapped = data.entries.map(normalizeEntry);
+    for(var i = 0; i < mapped.length; i++){
+      if(!mapped[i]) throw new Error("bad-entry");
+    }
+    var nextExpenses = state.expenses.slice();
+    if(Array.isArray(data.expenses)){
+      if(data.expenses.length > MAX_EXPENSES) throw new Error("bad");
+      var mappedExp = data.expenses.map(normalizeExpense);
+      for(var j = 0; j < mappedExp.length; j++){
+        if(!mappedExp[j]) throw new Error("bad-entry");
+      }
+      nextExpenses = dedupeIds(mappedExp);
+    }
+    var nextCats = Array.isArray(data.catNames) ? normalizeCats(data.catNames) : state.catNames.slice();
+    nextExpenses.forEach(function(e){ if(nextCats.indexOf(e.cat) < 0 && nextCats.length < 30) nextCats.push(e.cat); });
+    var valor = Number(data.valor);
+    var next = {
+      valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120,
+      entries: dedupeIds(mapped),
+      expenses: nextExpenses,
+      catNames: nextCats
+    };
+    if(!confirm("Substituir os dados atuais pelo backup?")) return;
+    var oldState = state;
+    state = next;
+    if(!saveState()){
+      state = oldState;
+      render();
       return;
     }
-    var blob = new Blob([text], {type:"application/json"});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+    resetForm();
+    resetGasForm();
+    render();
+    alert("Backup restaurado.");
+  }
+  function importBackupText(txt){
+    Promise.resolve().then(function(){
+      if(String(txt).length > MAX_BACKUP_CHARS) throw new Error("bad");
+      var data = JSON.parse(txt);
+      if(data && data.format === "diarias-backup") return decryptBackup(data);
+      return data;
+    }).then(function(data){
+      restoreBackupData(data);
+    }).catch(function(){
+      alert("Arquivo de backup inválido. Seus dados atuais não foram alterados.");
+    });
+  }
+  window.receiveBackupFile = function(){
+    try{
+      if(!(window.AndroidApp && window.AndroidApp.takePendingBackup)) return;
+      var txt = window.AndroidApp.takePendingBackup();
+      if(txt) importBackupText(txt);
+    }catch(err){}
+  };
+
+  $("#btnExport").addEventListener("click", function(){
+    var name = "diarias-backup-" + todayISO() + ".diarias";
+    encryptBackup(state).then(function(text){
+      if(window.AndroidApp && window.AndroidApp.saveBackup){
+        window.AndroidApp.saveBackup(name, text);
+        return;
+      }
+      var blob = new Blob([text], { type: BACKUP_MIME });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1500);
+    }).catch(function(){
+      alert("Não foi possível criar o backup seguro neste aparelho.");
+    });
   });
 
   $("#btnImportTrigger").addEventListener("click", function(){ $("#importFile").click(); });
   $("#importFile").addEventListener("change", function(ev){
     var f = ev.target.files && ev.target.files[0];
-    if(!f) return;
-    f.text().then(function(txt){
-      try{
-        if(String(txt).length > 2000000) throw new Error("bad");
-        var data = JSON.parse(txt);
-        if(!data || !Array.isArray(data.entries) || data.entries.length > MAX_ENTRIES) throw new Error("bad");
-        if(!data.entries.length && !(Array.isArray(data.expenses) && data.expenses.length)) throw new Error("bad");
-        var mapped = data.entries.map(normalizeEntry);
-        for(var i = 0; i < mapped.length; i++){
-          if(!mapped[i]) throw new Error("bad-entry");
-        }
-        var nextExpenses = state.expenses.slice();
-        if(Array.isArray(data.expenses)){
-          if(data.expenses.length > MAX_EXPENSES) throw new Error("bad");
-          var mappedExp = data.expenses.map(normalizeExpense);
-          for(var j = 0; j < mappedExp.length; j++){
-            if(!mappedExp[j]) throw new Error("bad-entry");
-          }
-          nextExpenses = dedupeIds(mappedExp);
-        }
-        var nextCats = Array.isArray(data.catNames) ? normalizeCats(data.catNames) : state.catNames.slice();
-        nextExpenses.forEach(function(e){ if(nextCats.indexOf(e.cat) < 0 && nextCats.length < 30) nextCats.push(e.cat); });
-        var valor = Number(data.valor);
-        var next = {
-          valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120,
-          entries: dedupeIds(mapped),
-          expenses: nextExpenses,
-          catNames: nextCats
-        };
-        if(!confirm("Substituir os dados atuais pelo backup?")) return;
-        var oldState = state;
-        state = next;
-        if(!saveState()){
-          state = oldState;
-          render();
-          return;
-        }
-        resetForm();
-        resetGasForm();
-        render();
-        alert("Backup restaurado.");
-      }catch(err){
-        alert("Arquivo de backup inválido. Seus dados atuais não foram alterados.");
-      }
-    });
+    if(f){
+      f.text().then(function(txt){ importBackupText(txt); }).catch(function(){
+        alert("Não foi possível ler o arquivo de backup.");
+      });
+    }
     ev.target.value = "";
   });
 
@@ -2409,6 +2485,7 @@
   activateTab("dash", { keepScroll: true });
   updatePreview();
   render();
+  if(window.AndroidApp && window.AndroidApp.takePendingBackup) window.receiveBackupFile();
 })();
 </script>
 </body>

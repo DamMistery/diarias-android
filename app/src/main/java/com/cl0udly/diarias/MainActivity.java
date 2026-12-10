@@ -17,6 +17,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -24,9 +26,13 @@ public class MainActivity extends Activity {
 
     private static final int REQ_CREATE_BACKUP = 4101;
     private static final int REQ_OPEN_BACKUP = 4102;
+    private static final String BACKUP_MIME = "application/vnd.diarias.backup";
+    private static final int MAX_BACKUP_BYTES = 8000000;
 
     private WebView web;
     private String pendingContent;
+    private String pendingImport;
+    private boolean pageReady;
     private ValueCallback<Uri[]> pendingOpen;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -53,6 +59,12 @@ public class MainActivity extends Activity {
                 String url = request.getUrl().toString();
                 return !url.startsWith("file:///android_asset/");
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                deliverPendingBackup();
+            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -65,7 +77,7 @@ public class MainActivity extends Activity {
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType("*/*");
                 intent.putExtra(Intent.EXTRA_MIME_TYPES,
-                        new String[]{"application/json", "text/plain", "application/octet-stream"});
+                        new String[]{BACKUP_MIME, "application/json", "text/plain", "application/octet-stream"});
                 try {
                     startActivityForResult(Intent.createChooser(intent, "Escolher backup"), REQ_OPEN_BACKUP);
                     return true;
@@ -78,6 +90,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new BackupBridge(), "AndroidApp");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+        handleViewIntent(getIntent());
     }
 
     public class BackupBridge {
@@ -88,7 +101,8 @@ public class MainActivity extends Activity {
                 public void run() {
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType("application/json");
+                    intent.setType(BACKUP_MIME);
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{BACKUP_MIME});
                     intent.putExtra(Intent.EXTRA_TITLE, filename);
                     pendingContent = content;
                     try {
@@ -99,6 +113,13 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String takePendingBackup() {
+            String text = pendingImport;
+            pendingImport = null;
+            return text;
         }
 
         @JavascriptInterface
@@ -136,6 +157,39 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void handleViewIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
+        String text = readBackup(intent.getData());
+        if (text == null) {
+            Toast.makeText(this, "Não foi possível abrir esse backup.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        pendingImport = text;
+        deliverPendingBackup();
+    }
+
+    private void deliverPendingBackup() {
+        if (!pageReady || web == null || pendingImport == null) return;
+        web.evaluateJavascript("window.receiveBackupFile&&window.receiveBackupFile()", null);
+    }
+
+    private String readBackup(Uri uri) {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n, total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_BACKUP_BYTES) return null;
+                out.write(buf, 0, n);
+            }
+            return out.toString("UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static double luminance(int color) {
         return (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
     }
@@ -167,6 +221,14 @@ public class MainActivity extends Activity {
                 pendingOpen = null;
             }
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        pageReady = true;
+        handleViewIntent(intent);
     }
 
     @Override
