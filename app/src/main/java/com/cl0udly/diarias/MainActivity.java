@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private String pendingContent;
     private String pendingImport;
     private boolean pageReady;
+    private boolean systemDark;
     private ValueCallback<Uri[]> pendingOpen;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -51,7 +52,7 @@ public class MainActivity extends Activity {
         s.setAllowUniversalAccessFromFileURLs(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
-        boolean systemDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        systemDark = isSystemDark(getResources().getConfiguration());
         web.setBackgroundColor(systemDark ? 0xFF0B1220 : 0xFFEEF4FB);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setWebViewClient(new WebViewClient() {
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 pageReady = true;
+                deliverAndroidTheme();
                 deliverPendingBackup();
             }
         });
@@ -195,6 +197,28 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    private static boolean isSystemDark(Configuration config) {
+        return (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean dark = isSystemDark(newConfig);
+        if (dark != systemDark) {
+            systemDark = dark;
+            if (web != null) {
+                web.setBackgroundColor(dark ? 0xFF0B1220 : 0xFFEEF4FB);
+            }
+        }
+        deliverAndroidTheme();
+    }
+
+    private void deliverAndroidTheme() {
+        if (!pageReady || web == null) return;
+        web.evaluateJavascript("window.onAndroidTheme&&window.onAndroidTheme(" + (systemDark ? "true" : "false") + ")", null);
+    }
+
     private void deliverPendingBackup() {
         if (!pageReady || web == null || pendingImport == null) return;
         web.evaluateJavascript("window.receiveBackupFile&&window.receiveBackupFile()", null);
@@ -255,6 +279,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         pageReady = true;
+        deliverAndroidTheme();
         handleViewIntent(intent);
     }
 

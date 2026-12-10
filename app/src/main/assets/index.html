@@ -434,6 +434,7 @@
   <nav class="topnav" id="topnav" aria-label="Área do aplicativo">
     <div class="area-seg" id="areaSeg" role="tablist" aria-label="Área do aplicativo">
       <button type="button" id="areaDiarias" data-area="diarias" class="active" aria-selected="true">Diárias</button>
+      <button type="button" id="areaSalario" data-area="salario" aria-selected="false">Salário</button>
       <button type="button" id="areaGastos" data-area="gastos" aria-selected="false">Gastos</button>
     </div>
   </nav>
@@ -519,24 +520,6 @@
       <button type="button" class="btn-primary" id="calQuick">Marcar 1 diária</button>
       <button type="button" class="tool-btn" id="calAdd">Pelo formulário</button>
     </div>
-  </section>
-  <section class="card sal-card">
-    <h3 class="cal-sel">Salário e extras</h3>
-    <p class="hint">Salário fixo do mês exibido e ajustes do dia selecionado acima.</p>
-    <fieldset class="mt">
-      <label for="salBase">Salário fixo de <span id="salMonthLabel">—</span> (R$)</label>
-      <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
-    </fieldset>
-    <fieldset class="mt">
-      <label for="adjExtra">Extras de <span id="adjDayLabel">—</span> (R$)</label>
-      <input type="text" id="adjExtra" inputmode="decimal" placeholder="Ex.: 50,00" autocomplete="off">
-    </fieldset>
-    <label class="sal-check"><input type="checkbox" id="adjFalta"> Faltei neste dia (desconta a diária)</label>
-    <fieldset class="mt">
-      <label for="adjNote">Observação do dia (opcional)</label>
-      <input type="text" id="adjNote" maxlength="80" placeholder="Ex.: hora extra" autocomplete="off">
-    </fieldset>
-    <p class="sal-resumo" id="adjResumo"></p>
   </section>
   </section><!-- fecha mainCal -->
 
@@ -624,6 +607,56 @@
   <section id="mainGasResumo" style="display:none">
     <div id="gasResumo"></div>
   </section><!-- fecha mainGasResumo -->
+
+  <section id="mainSal" style="display:none">
+  <section class="card">
+    <div class="gas-month">
+      <button type="button" class="icon-btn mini" id="salPrev" aria-label="Mês anterior">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 id="salTitle"></h2>
+      <button type="button" class="icon-btn mini" id="salNext" aria-label="Próximo mês">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div class="gas-total" id="salNet">R$ 0,00</div>
+    <div class="gas-sub">
+      <span>Salário: <b id="salBaseTot">R$ 0,00</b></span>
+      <span>Extras: <b id="salExtraTot">R$ 0,00</b></span>
+      <span>Faltas: <b id="salFaltaTot">R$ 0,00</b></span>
+    </div>
+    <fieldset class="mt">
+      <label for="salBase">Salário fixo deste mês (R$)</label>
+      <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
+    </fieldset>
+    <p class="hint">O salário fixo é do mês do título acima. Extras e faltas são por dia, no formulário abaixo.</p>
+  </section>
+
+  <section class="card">
+    <h2 id="salFormTitle">Novo ajuste</h2>
+    <form id="salForm" autocomplete="off">
+      <div class="grid">
+        <fieldset>
+          <label for="salDate">Data</label>
+          <input type="date" id="salDate" required>
+        </fieldset>
+        <fieldset>
+          <label for="salExtra">Extras (R$)</label>
+          <input type="text" id="salExtra" inputmode="decimal" placeholder="0,00" autocomplete="off">
+        </fieldset>
+      </div>
+      <label class="sal-check"><input type="checkbox" id="salFalta"> Faltei neste dia (desconta a diária)</label>
+      <fieldset class="mt">
+        <label for="salNote">Observação (opcional)</label>
+        <input type="text" id="salNote" maxlength="80" placeholder="Ex.: hora extra" autocomplete="off">
+      </fieldset>
+      <button type="submit" class="btn-primary" id="salSubmit" style="margin-top:12px">Salvar ajuste</button>
+      <button type="button" class="btn-ghost" id="salCancel">Cancelar edição</button>
+    </form>
+  </section>
+
+  <div id="salLista"></div>
+  </section><!-- fecha mainSal -->
 
   <section id="mainIA" style="display:none">
   <section class="card ai-screen">
@@ -739,7 +772,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.9</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.9.1</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -811,6 +844,7 @@
 
   var state = loadState();
   var theme = loadTheme();
+  var androidDark = null;
   var editingId = null;
   var payingId = null;
   var activeFilter = "todas";
@@ -818,10 +852,12 @@
   var calCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
   var calSelected = null;
   var gasCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
+  var salCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
+  var salEditingDate = null;
   var gasEditingId = null;
   var currentTab = "dash";
   var currentArea = "diarias";
-  var lastTab = { diarias: "dash", gastos: "gas" };
+  var lastTab = { diarias: "dash", gastos: "gas", salario: "sal" };
 
   function $(s){ return document.querySelector(s); }
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -1119,9 +1155,14 @@
     if(qi) qi.value = quickValues.map(function(v){ return numToInput(v); }).join(", ");
   }
   function prefersDark(){
+    if(androidDark != null) return androidDark;
     try{ return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); }
     catch(err){ return false; }
   }
+  window.onAndroidTheme = function(dark){
+    androidDark = !!dark;
+    if(theme.mode === "auto") applyTheme();
+  };
   function isDark(){ return theme.mode === "dark" || (theme.mode === "auto" && prefersDark()); }
 
   function applyTheme(){
@@ -1186,6 +1227,7 @@
 
   function render(){
     renderGas();
+    renderSal();
     var pend = 0, paid = 0;
     state.entries.forEach(function(e){
       paid += paidOf(e);
@@ -1309,30 +1351,11 @@
     renderCalendar();
     renderCalDetail();
   }
+  function salMonthKey(){
+    return salCursor.getFullYear() + "-" + String(salCursor.getMonth() + 1).padStart(2, "0");
+  }
   function calMonthKey(){
     return calCursor.getFullYear() + "-" + String(calCursor.getMonth() + 1).padStart(2, "0");
-  }
-  function renderSalaryCard(){
-    var baseEl = document.getElementById("salBase");
-    if(!baseEl) return;
-    if(!state.salaryBase) state.salaryBase = {};
-    if(!state.adjusts) state.adjusts = {};
-    var key = calMonthKey();
-    var ml = document.getElementById("salMonthLabel");
-    if(ml) ml.textContent = MONTHS[calCursor.getMonth()] + " de " + calCursor.getFullYear();
-    if(document.activeElement !== baseEl) baseEl.value = state.salaryBase[key] ? numToInput(state.salaryBase[key]) : "";
-    var a = adjFor(calSelected);
-    var extraEl = document.getElementById("adjExtra");
-    if(extraEl && document.activeElement !== extraEl) extraEl.value = a && a.extra > 0 ? numToInput(a.extra) : "";
-    var noteEl = document.getElementById("adjNote");
-    if(noteEl && document.activeElement !== noteEl) noteEl.value = a ? (a.note || "") : "";
-    var faltaEl = document.getElementById("adjFalta");
-    if(faltaEl) faltaEl.checked = !!(a && a.falta);
-    var dl = document.getElementById("adjDayLabel");
-    if(dl) dl.textContent = calSelected ? dateLabel(calSelected) : "—";
-    var sm = salaryMonth(key);
-    var res = document.getElementById("adjResumo");
-    if(res) res.textContent = "Neste mês: salário " + money.format(sm.base) + " + extras " + money.format(sm.extra) + " − faltas " + money.format(sm.falta) + " = " + money.format(sm.net) + ".";
   }
   function saveSalaryBase(){
     if(!state.salaryBase) state.salaryBase = {};
@@ -1341,24 +1364,118 @@
     var v = parseNum(el.value);
     if(!isFinite(v) || v < 0) v = 0;
     v = round2(Math.min(v, MAX_UNIT));
-    var key = calMonthKey();
+    var key = salMonthKey();
     if(v > 0) state.salaryBase[key] = v; else delete state.salaryBase[key];
-    if(saveState()) render();
+    if(saveState()){ renderSal(); renderChart(); refreshCal(); }
   }
-  function saveAdjDay(){
-    if(!state.adjusts) state.adjusts = {};
-    if(!validDateStr(calSelected)) return;
-    var extraEl = document.getElementById("adjExtra");
-    var faltaEl = document.getElementById("adjFalta");
-    var noteEl = document.getElementById("adjNote");
-    var extra = extraEl ? parseNum(extraEl.value) : 0;
-    if(!isFinite(extra) || extra < 0) extra = 0;
-    extra = round2(Math.min(extra, MAX_UNIT));
-    var falta = !!(faltaEl && faltaEl.checked);
-    var note = noteEl ? String(noteEl.value || "").trim().slice(0, 80) : "";
-    if(extra > 0 || falta || note) state.adjusts[calSelected] = { extra: extra, falta: falta, note: note };
-    else delete state.adjusts[calSelected];
-    if(saveState()) render();
+  function renderSalSummary(){
+    var key = salMonthKey();
+    var sm = salaryMonth(key);
+    var t = document.getElementById("salTitle");
+    if(t) t.textContent = monthTitle(salCursor);
+    var net = document.getElementById("salNet");
+    if(net) net.textContent = money.format(sm.net);
+    var b = document.getElementById("salBaseTot");
+    if(b) b.textContent = money.format(sm.base);
+    var ex = document.getElementById("salExtraTot");
+    if(ex) ex.textContent = money.format(sm.extra);
+    var fa = document.getElementById("salFaltaTot");
+    if(fa) fa.textContent = money.format(sm.falta);
+    var el = document.getElementById("salBase");
+    if(el && document.activeElement !== el) el.value = state.salaryBase && state.salaryBase[key] ? numToInput(state.salaryBase[key]) : "";
+  }
+  function renderSalList(){
+    var key = salMonthKey();
+    var dates = Object.keys(state.adjusts || {}).filter(function(d){ return d.slice(0, 7) === key; })
+      .sort(function(a, b){ return a < b ? 1 : -1; });
+    var wrap = document.getElementById("salLista");
+    if(!wrap) return;
+    if(!dates.length){
+      wrap.innerHTML = '<div class="empty">Nenhum extra ou falta em ' + esc(monthTitle(salCursor).toLowerCase()) + '.<br>Adicione o primeiro ajuste acima.</div>';
+      return;
+    }
+    var html = '<div class="month"><div class="month-head"><span class="name">' + esc(monthTitle(salCursor)) + '</span>' +
+      '<span class="sum">' + dates.length + (dates.length === 1 ? " ajuste" : " ajustes") + '</span></div>';
+    dates.forEach(function(d){
+      var a = state.adjusts[d];
+      var parts = [];
+      if(a.extra > 0) parts.push("Extras +" + money.format(a.extra));
+      if(a.falta) parts.push("Falta −" + money.format(faltaDiscount(d)) + " (desconta a diária)");
+      if(a.note) parts.push(esc(a.note));
+      var netDay = round2((a.extra || 0) - (a.falta ? faltaDiscount(d) : 0));
+      var chip = a.falta ? '<span class="chip pendente">Falta</span>' : (a.extra > 0 ? '<span class="chip pago">Extra</span>' : "");
+      html += '<div class="entry sal-item' + (a.falta ? " falta-item" : "") + '">' +
+        '<div class="entry-head"><span class="entry-date">' + dateLabel(d) + '</span>' +
+        '<span class="entry-valor">' + money.format(netDay) + '</span></div>' +
+        '<div class="entry-meta">' + parts.join(" • ") + '</div>' +
+        '<div class="entry-foot">' + chip +
+          '<span class="spacer"></span>' +
+          '<button class="link" data-sact="edit" data-sdate="' + esc(d) + '">Editar</button>' +
+          '<button class="link danger" data-sact="del" data-sdate="' + esc(d) + '">Excluir</button>' +
+        '</div></div>';
+    });
+    wrap.innerHTML = html + '</div>';
+  }
+  function renderSal(){
+    renderSalSummary();
+    renderSalList();
+  }
+  function resetSalForm(){
+    salEditingDate = null;
+    var dEl = document.getElementById("salDate");
+    if(dEl) dEl.value = todayISO();
+    var eEl = document.getElementById("salExtra");
+    if(eEl) eEl.value = "";
+    var fEl = document.getElementById("salFalta");
+    if(fEl) fEl.checked = false;
+    var nEl = document.getElementById("salNote");
+    if(nEl) nEl.value = "";
+    var tt = document.getElementById("salFormTitle");
+    if(tt) tt.textContent = "Novo ajuste";
+    var sb = document.getElementById("salSubmit");
+    if(sb) sb.textContent = "Salvar ajuste";
+    var cb = document.getElementById("salCancel");
+    if(cb) cb.style.display = "none";
+  }
+  function startSalEdit(date){
+    var a = adjFor(date);
+    if(!a) return;
+    salEditingDate = date;
+    var dEl = document.getElementById("salDate");
+    if(dEl) dEl.value = date;
+    var eEl = document.getElementById("salExtra");
+    if(eEl) eEl.value = a.extra > 0 ? numToInput(a.extra) : "";
+    var fEl = document.getElementById("salFalta");
+    if(fEl) fEl.checked = !!a.falta;
+    var nEl = document.getElementById("salNote");
+    if(nEl) nEl.value = a.note || "";
+    var tt = document.getElementById("salFormTitle");
+    if(tt) tt.textContent = "Editar ajuste";
+    var sb = document.getElementById("salSubmit");
+    if(sb) sb.textContent = "Salvar alterações";
+    var cb = document.getElementById("salCancel");
+    if(cb) cb.style.display = "";
+    activateTab("sal");
+    try{ if(eEl) eEl.focus(); }catch(err){}
+  }
+  function handleSalAction(act, date){
+    if(act === "edit"){ startSalEdit(date); return; }
+    if(act === "del"){
+      if(!adjFor(date)) return;
+      if(!askConfirm("Excluir o ajuste de " + dateLabel(date) + "?")) return;
+      var snapshot = JSON.stringify(state);
+      delete state.adjusts[date];
+      if(salEditingDate === date){ salEditingDate = null; resetSalForm(); }
+      if(!saveState()){
+        try{ state = JSON.parse(snapshot); }catch(err){}
+        renderSal();
+        return;
+      }
+      renderSal();
+      renderChart();
+      refreshCal();
+      toast("Ajuste excluído.");
+    }
   }
   function renderCalendar(){
     var titleEl = $("#calTitle"), grid = $("#calGrid");
@@ -1428,7 +1545,6 @@
       det.innerHTML = '<div class="empty">' + (future
         ? "Nenhuma diária marcada ainda.<br>Use “Marcar 1 diária” ou o formulário para planejar este dia."
         : "Nenhum lançamento neste dia.<br>Use os botões abaixo para adicionar.") + '</div>';
-      renderSalaryCard();
       return;
     }
     var html = "";
@@ -1473,7 +1589,6 @@
       html += '<div class="entry adj-item"><div class="entry-head"><span class="entry-date">Salário</span><span class="entry-valor">' + money.format(dayNet) + '</span></div><div class="entry-meta">' + parts.join(" • ") + '</div></div>';
     }
     det.innerHTML = html;
-    renderSalaryCard();
   }
 
   function renderGrafDetail(){
@@ -2032,6 +2147,7 @@
     if(!/\b(abre|abrir|ir|vai|leva|mostra|navega|volta)\b/.test(t)) return null;
     if(/\bcalendario\b/.test(t)) return { tab:"cal", date:aiParseDate(t), label:"calendário" };
     if(/\b(grafico|graficos|resumo)\b/.test(t)) return { tab:"graf", label:"gráfico" };
+    if(/\b(salario|salario fixo|meu pagamento)\b/.test(t)) return { tab:"sal", label:"Salário" };
     if(/\b(gastos?|despesas?)\b/.test(t)) return { tab:"gas", label:"Gastos" };
     if(/\b(config|configuracoes|ajustes|aparencia|tema)\b/.test(t)) return { tab:"config", label:"Configurações" };
     if(/\b(dashboard|inicio|principal|home)\b/.test(t)) return { tab:"dash", label:"Dashboard" };
@@ -2399,7 +2515,7 @@
         unit:{ type:"number", description:"Valor de cada diária" }
       }, required:["qty","unit"] } } },
       { type:"function", function:{ name:"open_screen", description:"Abre uma tela do aplicativo.", parameters:{ type:"object", properties:{
-        screen:{ type:"string", enum:["calendario","gastos","grafico","config","inicio"] }
+        screen:{ type:"string", enum:["calendario","gastos","salario","grafico","config","inicio"] }
       }, required:["screen"] } } }
     ];
   }
@@ -2436,7 +2552,7 @@
   function llmHandleAction(call, text){
     var t = aiNormalize(text || "");
     if(call.name === "open_screen"){
-      var map = { calendario:"cal", gastos:"gas", grafico:"graf", config:"config", inicio:"dash" };
+      var map = { calendario:"cal", gastos:"gas", salario:"sal", grafico:"graf", config:"config", inicio:"dash" };
       var tab = map[aiNormalize(String(call.args.screen || ""))];
       if(!tab) return false;
       setTimeout(function(){ activateTab(tab); }, 350);
@@ -3064,29 +3180,30 @@
   }
 
   // Hotbar inferior: telas, rotulos por area e gestos
-  var TAB_AREA = { dash: "diarias", cal: "diarias", graf: "diarias", gas: "gastos", gasresumo: "gastos" };
-  var TAB_SECTION = { dash:"mainDash", cal:"mainCal", graf:"mainGraf", gas:"mainGas", gasresumo:"mainGasResumo", ia:"mainIA", config:"mainConfig" };
-  var TAB_BTN = { dash:"tabDash", cal:"tabCal", graf:"tabGraf", gas:"tabDash", gasresumo:"tabGraf", ia:"tabIA", config:"tabConfig" };
+  var TAB_AREA = { dash: "diarias", cal: "diarias", graf: "diarias", gas: "gastos", gasresumo: "gastos", sal: "salario" };
+  var TAB_SECTION = { dash:"mainDash", cal:"mainCal", graf:"mainGraf", gas:"mainGas", gasresumo:"mainGasResumo", sal:"mainSal", ia:"mainIA", config:"mainConfig" };
+  var TAB_BTN = { dash:"tabDash", cal:"tabCal", graf:"tabGraf", gas:"tabDash", gasresumo:"tabGraf", sal:"tabDash", ia:"tabIA", config:"tabConfig" };
   var ALL_TAB_BTNS = ["tabDash","tabCal","tabGraf","tabIA","tabConfig"];
   function canonTab(tab){
-    if(tab === "gas") return "dash";
+    if(tab === "gas" || tab === "sal") return "dash";
     if(tab === "gasresumo") return "graf";
     return tab;
   }
   function tabFor(slot, area){
-    if(slot === "dash") return area === "gastos" ? "gas" : "dash";
-    if(slot === "graf") return area === "gastos" ? "gasresumo" : "graf";
+    if(slot === "dash") return area === "gastos" ? "gas" : area === "salario" ? "sal" : "dash";
+    if(slot === "graf") return area === "gastos" ? "gasresumo" : area === "salario" ? "sal" : "graf";
     return slot;
   }
   function hotSlots(){
-    return currentArea === "gastos" ? ["dash","graf","ia","config"] : ["dash","cal","graf","ia","config"];
+    return (currentArea === "gastos" || currentArea === "salario") ? ["dash","graf","ia","config"] : ["dash","cal","graf","ia","config"];
   }
   function syncHotbar(){
     var gas = currentArea === "gastos";
+    var sal = currentArea === "salario";
     var dl = $("#hotDashLabel"), gl = $("#hotGrafLabel"), cal = $("#tabCal");
-    if(dl) dl.textContent = gas ? "Gastos" : "Dashboard";
-    if(gl) gl.textContent = gas ? "Resumo" : "Gráfico";
-    if(cal) cal.hidden = gas;
+    if(dl) dl.textContent = sal ? "Salário" : gas ? "Gastos" : "Dashboard";
+    if(gl) gl.textContent = (gas || sal) ? "Resumo" : "Gráfico";
+    if(cal) cal.hidden = gas || sal;
     var canon = canonTab(currentTab);
     ALL_TAB_BTNS.forEach(function(id){
       var el = document.getElementById(id);
@@ -3107,16 +3224,17 @@
     }else{
       return;
     }
-    var aD = $("#areaDiarias"), aG = $("#areaGastos");
+    var aD = $("#areaDiarias"), aG = $("#areaGastos"), aS = $("#areaSalario");
     if(aD){ aD.classList.toggle("active", currentArea === "diarias"); aD.setAttribute("aria-selected", currentArea === "diarias" ? "true" : "false"); }
     if(aG){ aG.classList.toggle("active", currentArea === "gastos"); aG.setAttribute("aria-selected", currentArea === "gastos" ? "true" : "false"); }
+    if(aS){ aS.classList.toggle("active", currentArea === "salario"); aS.setAttribute("aria-selected", currentArea === "salario" ? "true" : "false"); }
     Object.keys(TAB_SECTION).forEach(function(t){
       var el = document.getElementById(TAB_SECTION[t]);
       if(el) el.style.display = t === tab ? "" : "none";
     });
     syncHotbar();
     var topnav = $("#topnav");
-    if(topnav) topnav.style.display = (tab === "dash" || tab === "gas") ? "" : "none";
+    if(topnav) topnav.style.display = (tab === "dash" || tab === "gas" || tab === "sal") ? "" : "none";
     var ht = $("#headTitle"), hs = $("#headSub");
     if(tab === "ia"){
       if(ht) ht.textContent = "Assistente";
@@ -3125,12 +3243,13 @@
       if(ht) ht.textContent = "Configurações";
       if(hs) hs.textContent = "Aparência, valores e backup";
     }else{
-      if(ht) ht.textContent = currentArea === "diarias" ? "Minhas diárias" : "Meus gastos";
-      if(hs) hs.textContent = currentArea === "diarias" ? "Conte os dias e veja quanto tem a receber" : "Controle o que sai, por categoria";
+      if(ht) ht.textContent = currentArea === "diarias" ? "Minhas diárias" : currentArea === "salario" ? "Meu salário" : "Meus gastos";
+      if(hs) hs.textContent = currentArea === "diarias" ? "Conte os dias e veja quanto tem a receber" : currentArea === "salario" ? "Salário fixo, extras e faltas do mês" : "Controle o que sai, por categoria";
     }
     if(tab === "graf") renderChart();
     if(tab === "cal") refreshCal();
     if(tab === "gas" || tab === "gasresumo") renderGas();
+    if(tab === "sal") renderSal();
     if(tab === "config"){ syncConfigValues(); syncPrefsUI(); renderCatChips(); }
     if(tab === "ia" && !aiGreeted){ aiGreeted = true; aiBubble("bot", "Olá! Sou sua assistente financeira local. " + AI_HELP); }
     if(!opts || !opts.keepScroll) window.scrollTo(0, 0);
@@ -3142,6 +3261,7 @@
   $("#tabConfig").addEventListener("click", function(){ activateTab("config"); });
   $("#areaDiarias").addEventListener("click", function(){ activateTab(lastTab.diarias); });
   $("#areaGastos").addEventListener("click", function(){ activateTab(lastTab.gastos); });
+  $("#areaSalario").addEventListener("click", function(){ activateTab(lastTab.salario); });
 
   // Gestos: deslizar na hotbar troca de tela
   var swipeX = 0, swipeY = 0, swipeT = 0, swipeOk = false;
@@ -3207,6 +3327,46 @@
     toast(wasEdit ? "Gasto atualizado." : "Gasto adicionado.");
   });
   $("#gCancel").addEventListener("click", function(){ resetGasForm(); });
+  $("#salForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var date = String($("#salDate").value || "").slice(0, 10);
+    if(!validDateStr(date)){ alert("Data inválida. Use uma data entre 01/01/2000 e 31/12/2100."); return; }
+    var extra = parseNum($("#salExtra").value);
+    if(!isFinite(extra) || extra < 0 || extra > MAX_UNIT){ alert("Informe os extras entre R$ 0,00 e R$ 100.000,00."); return; }
+    var falta = !!$("#salFalta").checked;
+    var note = String($("#salNote").value || "").trim().slice(0, 80);
+    if(!(extra > 0) && !falta && !note){ alert("Informe extras, marque falta ou escreva uma observação."); return; }
+    if(!state.adjusts) state.adjusts = {};
+    var wasEdit = !!salEditingDate;
+    var snapshot = JSON.stringify(state);
+    if(wasEdit && salEditingDate !== date) delete state.adjusts[salEditingDate];
+    state.adjusts[date] = { extra: round2(extra), falta: falta, note: note };
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      renderSal();
+      return;
+    }
+    var pd = date.split("-");
+    salCursor = new Date(Number(pd[0]), Number(pd[1]) - 1, 1);
+    resetSalForm();
+    renderSal();
+    renderChart();
+    refreshCal();
+    toast(wasEdit ? "Ajuste atualizado." : "Ajuste salvo.");
+  });
+  $("#salCancel").addEventListener("click", function(){ resetSalForm(); });
+  $("#salPrev").addEventListener("click", function(){
+    salCursor.setMonth(salCursor.getMonth() - 1, 1);
+    renderSal();
+  });
+  $("#salNext").addEventListener("click", function(){
+    salCursor.setMonth(salCursor.getMonth() + 1, 1);
+    renderSal();
+  });
+  $("#salLista").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-sact]");
+    if(b) handleSalAction(b.dataset.sact, b.dataset.sdate);
+  });
   $("#gPrev").addEventListener("click", function(){
     gasCursor.setMonth(gasCursor.getMonth() - 1, 1);
     renderGas();
@@ -3538,12 +3698,7 @@
   });
   var salBaseEl = document.getElementById("salBase");
   if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
-  var adjExtraEl = document.getElementById("adjExtra");
-  if(adjExtraEl) adjExtraEl.addEventListener("change", saveAdjDay);
-  var adjFaltaEl = document.getElementById("adjFalta");
-  if(adjFaltaEl) adjFaltaEl.addEventListener("change", saveAdjDay);
-  var adjNoteEl = document.getElementById("adjNote");
-  if(adjNoteEl) adjNoteEl.addEventListener("change", saveAdjDay);
+  resetSalForm();
   llmRefresh();
   applyTheme();
   $("#fDate").value = todayISO();
