@@ -24,7 +24,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" android:mimeType="application/vnd.diarias.backup" />
+                <data android:scheme="content" android:host="*" android:mimeType="application/vnd.diarias.backup" />
                 <data android:scheme="file" android:mimeType="application/vnd.diarias.backup" />
             </intent-filter>
             <intent-filter>
@@ -35,7 +35,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" android:mimeType="application/octet-stream" android:pathPattern=".*\.diarias" />
+                <data android:scheme="content" android:host="*" android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
     </application>

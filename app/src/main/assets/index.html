@@ -262,6 +262,14 @@
   .cal-actions{display:flex;gap:8px;margin-top:12px}
   .cal-actions .btn-primary{margin-top:0;flex:1;height:48px;font-size:14px}
   .cal-actions .tool-btn{flex:1;height:48px}
+  .sal-card .hint{margin-top:0}
+  .sal-check{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:13px;font-weight:600;color:var(--ink)}
+  .sal-check input{width:20px;height:20px;accent-color:var(--accent)}
+  .sal-resumo{margin:10px 0 0;font-size:13px;font-weight:650;color:var(--ink)}
+  .damt.adj{color:var(--ok)}
+  .cdot.adj{background:var(--ok)}
+  .cdot.falta{background:var(--warn)}
+  .cal-day.falta-day .dnum{color:var(--warn);font-weight:800}
 
   .cfg-sec{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:20px 0 4px}
   .wd-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
@@ -512,6 +520,24 @@
       <button type="button" class="tool-btn" id="calAdd">Pelo formulário</button>
     </div>
   </section>
+  <section class="card sal-card">
+    <h3 class="cal-sel">Salário e extras</h3>
+    <p class="hint">Salário fixo do mês exibido e ajustes do dia selecionado acima.</p>
+    <fieldset class="mt">
+      <label for="salBase">Salário fixo de <span id="salMonthLabel">—</span> (R$)</label>
+      <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
+    </fieldset>
+    <fieldset class="mt">
+      <label for="adjExtra">Extras de <span id="adjDayLabel">—</span> (R$)</label>
+      <input type="text" id="adjExtra" inputmode="decimal" placeholder="Ex.: 50,00" autocomplete="off">
+    </fieldset>
+    <label class="sal-check"><input type="checkbox" id="adjFalta"> Faltei neste dia (desconta a diária)</label>
+    <fieldset class="mt">
+      <label for="adjNote">Observação do dia (opcional)</label>
+      <input type="text" id="adjNote" maxlength="80" placeholder="Ex.: hora extra" autocomplete="off">
+    </fieldset>
+    <p class="sal-resumo" id="adjResumo"></p>
+  </section>
   </section><!-- fecha mainCal -->
 
   <section id="mainGraf" style="display:none">
@@ -713,7 +739,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.9 beta</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.9</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -901,6 +927,76 @@
     }
     return out.length ? out : DEFAULT_CATS.slice();
   }
+  function validMonthKey(k){
+    var pt = String(k || "").split("-");
+    if(pt.length !== 2) return false;
+    var y = Number(pt[0]), m = Number(pt[1]);
+    return isFinite(y) && y >= 2000 && y <= 2100 && String(y) === pt[0] && m >= 1 && m <= 12 && pt[1].length === 2;
+  }
+  function normalizeSalaryBase(o){
+    var out = {};
+    if(o && typeof o === "object"){
+      Object.keys(o).forEach(function(k){
+        var v = Number(o[k]);
+        if(validMonthKey(k) && isFinite(v) && v > 0 && v <= MAX_UNIT) out[k] = round2(v);
+      });
+    }
+    return out;
+  }
+  function normalizeAdjust(x){
+    if(!x || typeof x !== "object") return null;
+    var extra = Number(x.extra);
+    if(!isFinite(extra) || extra < 0 || extra > MAX_UNIT) extra = 0;
+    var falta = !!x.falta;
+    var note = x.note ? String(x.note).slice(0, 80) : "";
+    if(!(extra > 0) && !falta && !note) return null;
+    return { extra: round2(extra), falta: falta, note: note };
+  }
+  function normalizeAdjusts(o){
+    var out = {};
+    if(o && typeof o === "object"){
+      Object.keys(o).forEach(function(d){
+        if(!validDateStr(d)) return;
+        var n = normalizeAdjust(o[d]);
+        if(n) out[d] = n;
+      });
+    }
+    return out;
+  }
+  function adjFor(date){
+    return state.adjusts && state.adjusts[date] ? state.adjusts[date] : null;
+  }
+  function faltaDiscount(date){
+    var tot = 0;
+    state.entries.forEach(function(e){ if(e.date === date) tot += totalOf(e); });
+    if(tot > 0.004) return round2(tot);
+    return round2(weekdayValueFor(date));
+  }
+  function salaryMonth(key){
+    var base = state.salaryBase && state.salaryBase[key] ? Number(state.salaryBase[key]) || 0 : 0;
+    var extra = 0, falta = 0, faltaDays = 0;
+    Object.keys(state.adjusts || {}).forEach(function(d){
+      if(d.slice(0, 7) !== key) return;
+      var a = state.adjusts[d];
+      if(!a) return;
+      extra += Number(a.extra) || 0;
+      if(a.falta){ falta += faltaDiscount(d); faltaDays++; }
+    });
+    base = round2(base); extra = round2(extra); falta = round2(falta);
+    return { base: base, extra: extra, falta: falta, faltaDays: faltaDays, net: round2(base + extra - falta) };
+  }
+  function salaryAll(){
+    var keys = {};
+    Object.keys(state.salaryBase || {}).forEach(function(k){ keys[k] = true; });
+    Object.keys(state.adjusts || {}).forEach(function(d){ keys[d.slice(0, 7)] = true; });
+    var out = { base:0, extra:0, falta:0, faltaDays:0, net:0 };
+    Object.keys(keys).forEach(function(k){
+      var m = salaryMonth(k);
+      out.base += m.base; out.extra += m.extra; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net;
+    });
+    out.base = round2(out.base); out.extra = round2(out.extra); out.falta = round2(out.falta); out.net = round2(out.net);
+    return out;
+  }
 
   function loadState(){
     try{
@@ -912,10 +1008,10 @@
         var cats = normalizeCats(s.catNames);
         expenses.forEach(function(e){ if(cats.indexOf(e.cat) < 0 && cats.length < 30) cats.push(e.cat); });
         var valor = Number(s.valor);
-        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries, expenses: expenses, catNames: cats };
+        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries, expenses: expenses, catNames: cats, salaryBase: normalizeSalaryBase(s.salaryBase), adjusts: normalizeAdjusts(s.adjusts) };
       }
     }catch(err){}
-    return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice() };
+    return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice(), salaryBase: {}, adjusts: {} };
   }
   function saveState(){
     try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }
@@ -1183,6 +1279,9 @@
       var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       var key = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
       var m = map[key] || { total:0, paid:0 };
+      var salC = salaryMonth(key);
+      m.total = round2(m.total + salC.net);
+      m.paid = round2(Math.max(0, m.paid + salC.net));
       out.push({
         key: key,
         short: SHORT[d.getMonth()],
@@ -1209,6 +1308,57 @@
   function refreshCal(){
     renderCalendar();
     renderCalDetail();
+  }
+  function calMonthKey(){
+    return calCursor.getFullYear() + "-" + String(calCursor.getMonth() + 1).padStart(2, "0");
+  }
+  function renderSalaryCard(){
+    var baseEl = document.getElementById("salBase");
+    if(!baseEl) return;
+    if(!state.salaryBase) state.salaryBase = {};
+    if(!state.adjusts) state.adjusts = {};
+    var key = calMonthKey();
+    var ml = document.getElementById("salMonthLabel");
+    if(ml) ml.textContent = MONTHS[calCursor.getMonth()] + " de " + calCursor.getFullYear();
+    if(document.activeElement !== baseEl) baseEl.value = state.salaryBase[key] ? numToInput(state.salaryBase[key]) : "";
+    var a = adjFor(calSelected);
+    var extraEl = document.getElementById("adjExtra");
+    if(extraEl && document.activeElement !== extraEl) extraEl.value = a && a.extra > 0 ? numToInput(a.extra) : "";
+    var noteEl = document.getElementById("adjNote");
+    if(noteEl && document.activeElement !== noteEl) noteEl.value = a ? (a.note || "") : "";
+    var faltaEl = document.getElementById("adjFalta");
+    if(faltaEl) faltaEl.checked = !!(a && a.falta);
+    var dl = document.getElementById("adjDayLabel");
+    if(dl) dl.textContent = calSelected ? dateLabel(calSelected) : "—";
+    var sm = salaryMonth(key);
+    var res = document.getElementById("adjResumo");
+    if(res) res.textContent = "Neste mês: salário " + money.format(sm.base) + " + extras " + money.format(sm.extra) + " − faltas " + money.format(sm.falta) + " = " + money.format(sm.net) + ".";
+  }
+  function saveSalaryBase(){
+    if(!state.salaryBase) state.salaryBase = {};
+    var el = document.getElementById("salBase");
+    if(!el) return;
+    var v = parseNum(el.value);
+    if(!isFinite(v) || v < 0) v = 0;
+    v = round2(Math.min(v, MAX_UNIT));
+    var key = calMonthKey();
+    if(v > 0) state.salaryBase[key] = v; else delete state.salaryBase[key];
+    if(saveState()) render();
+  }
+  function saveAdjDay(){
+    if(!state.adjusts) state.adjusts = {};
+    if(!validDateStr(calSelected)) return;
+    var extraEl = document.getElementById("adjExtra");
+    var faltaEl = document.getElementById("adjFalta");
+    var noteEl = document.getElementById("adjNote");
+    var extra = extraEl ? parseNum(extraEl.value) : 0;
+    if(!isFinite(extra) || extra < 0) extra = 0;
+    extra = round2(Math.min(extra, MAX_UNIT));
+    var falta = !!(faltaEl && faltaEl.checked);
+    var note = noteEl ? String(noteEl.value || "").trim().slice(0, 80) : "";
+    if(extra > 0 || falta || note) state.adjusts[calSelected] = { extra: extra, falta: falta, note: note };
+    else delete state.adjusts[calSelected];
+    if(saveState()) render();
   }
   function renderCalendar(){
     var titleEl = $("#calTitle"), grid = $("#calGrid");
@@ -1254,6 +1404,11 @@
         cls += " has-exp";
         inner += '<span class="damt exp">-' + esc(calMoney(round2(expInfo.total))) + '</span><span class="cdot exp' + (expInfo.pend <= 0.004 ? ' paid' : '') + '"></span>';
       }
+      var adjInfo = adjFor(iso);
+      if(adjInfo){
+        if(adjInfo.falta){ cls += " falta-day"; inner += '<span class="cdot falta"></span>'; }
+        if(adjInfo.extra > 0){ cls += " has-adj"; inner += '<span class="damt adj">+' + esc(calMoney(round2(adjInfo.extra))) + '</span><span class="cdot adj"></span>'; }
+      }
       html += '<button type="button" class="' + cls + '" data-date="' + iso + '" aria-label="' + dateLabel(iso) + '">' + inner + '</button>';
     }
     grid.innerHTML = html;
@@ -1273,6 +1428,7 @@
       det.innerHTML = '<div class="empty">' + (future
         ? "Nenhuma diária marcada ainda.<br>Use “Marcar 1 diária” ou o formulário para planejar este dia."
         : "Nenhum lançamento neste dia.<br>Use os botões abaixo para adicionar.") + '</div>';
+      renderSalaryCard();
       return;
     }
     var html = "";
@@ -1307,7 +1463,17 @@
         '<button class="link" data-gact="edit" data-gid="' + esc(e.id) + '">Editar</button>' +
         '<button class="link danger" data-gact="del" data-gid="' + esc(e.id) + '">Excluir</button></div></div>';
     });
+    var adj = adjFor(calSelected);
+    if(adj){
+      var parts = [];
+      if(adj.extra > 0) parts.push("Extras +" + money.format(adj.extra));
+      if(adj.falta) parts.push("Falta −" + money.format(faltaDiscount(calSelected)) + " (desconta a diária)");
+      if(adj.note) parts.push(esc(adj.note));
+      var dayNet = round2((adj.extra || 0) - (adj.falta ? faltaDiscount(calSelected) : 0));
+      html += '<div class="entry adj-item"><div class="entry-head"><span class="entry-date">Salário</span><span class="entry-valor">' + money.format(dayNet) + '</span></div><div class="entry-meta">' + parts.join(" • ") + '</div></div>';
+    }
     det.innerHTML = html;
+    renderSalaryCard();
   }
 
   function renderGrafDetail(){
@@ -1335,6 +1501,8 @@
         ((cntMap[d.key] || 0) === 1 ? " lançamento" : " lançamentos") +
         " · recebido " + money.format(d.paid);
       if(pend > 0.004) sub += ' · <span class="pend">falta ' + money.format(pend) + '</span>';
+      var salD = salaryMonth(d.key);
+      if(salD.base > 0 || salD.extra > 0 || salD.falta > 0) sub += ' · salário ' + money.format(salD.base) + ' + extras ' + money.format(salD.extra) + ' − faltas ' + money.format(salD.falta);
       return '<div class="graf-row"><div><div class="nm">' + esc(name) + '</div><div class="mt2">' + sub + '</div></div>' +
         '<div class="vl">' + money.format(d.total) + '</div></div>';
     }).join("");
@@ -1749,17 +1917,20 @@
       a = aiAgg(list);
     }
     var ge = aiExpAgg(aiExpenses(p));
-    if(!a.count && !ge.count) return "Ainda não há diárias nem gastos" + p.label + ".";
-    var saldo = round2(a.paid - ge.total);
-    var rate = a.paid > 0 ? Math.round(saldo / a.paid * 100) : 0;
+    var sal = p.kind === "month" ? salaryMonth(p.key) : { base:0, extra:0, falta:0, faltaDays:0, net:0 };
+    if(!a.count && !ge.count && !sal.base && !sal.extra && !sal.falta) return "Ainda não há diárias nem gastos" + p.label + ".";
+    var paidTotal = round2(a.paid + sal.net);
+    var saldo = round2(paidTotal - ge.total);
+    var rate = paidTotal > 0 ? Math.round(saldo / paidTotal * 100) : 0;
     var out = ["Resumo financeiro" + p.label + ":"];
     out.push("• Recebido: " + money.format(a.paid));
     if(a.pend > 0.004) out.push("• A receber: " + money.format(a.pend));
     var gl = "• Gastos: " + money.format(ge.total);
     if(ge.pend > 0.004) gl += " (a pagar " + money.format(ge.pend) + ")";
     out.push(gl);
+    if(sal.base > 0 || sal.extra > 0 || sal.falta > 0) out.push("• Salário: " + money.format(sal.base) + " + extras " + money.format(sal.extra) + " − faltas " + money.format(sal.falta) + " = " + money.format(sal.net) + ".");
     out.push("• Saldo: " + money.format(saldo));
-    if(a.paid > 0) out.push("• Sobra: " + rate + "% do recebido");
+    if(paidTotal > 0) out.push("• Sobra: " + rate + "% do recebido");
     var cats = Object.keys(ge.cats).map(function(k){ return { cat:k, val:ge.cats[k] }; })
       .sort(function(x, y){ return y.val - x.val; });
     if(cats.length){
@@ -1768,8 +1939,8 @@
       out.push("Dica: cortar 10% em " + top.cat + " liberaria " + money.format(round2(top.val * 0.1)) + ".");
     }
     if(saldo < 0) out.push("Atenção: os gastos passaram do que já entrou.");
-    else if(a.paid > 0 && rate < 20) out.push("Atenção: sua sobra está abaixo de 20% do recebido.");
-    else if(a.paid > 0) out.push("Bom ritmo: você está guardando parte do que recebe.");
+    else if(paidTotal > 0 && rate < 20) out.push("Atenção: sua sobra está abaixo de 20% do recebido.");
+    else if(paidTotal > 0) out.push("Bom ritmo: você está guardando parte do que recebe.");
     return out.join("\n");
   }
   function aiSavings(p){
@@ -1930,8 +2101,10 @@
 
     if(/\b(saldo|sobrou|sobra|lucro|resultado|quanto ficou)\b/.test(t)){
       var saldoExp = aiExpAgg(aiExpenses(p));
-      var saldo = round2(a.paid - saldoExp.total);
-      var sm = "Recebido " + money.format(a.paid) + " − gastos " + money.format(saldoExp.total) + " = saldo de " + money.format(saldo) + p.label + ".";
+      var salB = p.kind === "month" ? salaryMonth(p.key) : salaryAll();
+      var saldo = round2(a.paid + salB.net - saldoExp.total);
+      var sm = "Recebido " + money.format(round2(a.paid + salB.net)) + " − gastos " + money.format(saldoExp.total) + " = saldo de " + money.format(saldo) + p.label + ".";
+      if(salB.base > 0 || salB.extra > 0 || salB.falta > 0) sm += "\nSalário: " + money.format(salB.base) + " + extras " + money.format(salB.extra) + " − faltas " + money.format(salB.falta) + " = " + money.format(salB.net) + ".";
       if(a.pend > 0.004) sm += "\nAinda tem " + money.format(a.pend) + " a receber.";
       if(saldoExp.pend > 0.004) sm += " E " + money.format(saldoExp.pend) + " em gastos a pagar.";
       if(saldo < 0) sm += "\nVocê gastou mais do que recebeu" + p.label + ".";
@@ -3255,7 +3428,9 @@
       valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120,
       entries: dedupeIds(mapped),
       expenses: nextExpenses,
-      catNames: nextCats
+      catNames: nextCats,
+      salaryBase: normalizeSalaryBase(data.salaryBase),
+      adjusts: normalizeAdjusts(data.adjusts)
     };
     if(!confirm("Substituir os dados atuais pelo backup?")) return;
     var oldState = state;
@@ -3322,14 +3497,19 @@
   });
 
   $("#btnClear").addEventListener("click", function(){
-    if(!state.entries.length && !state.expenses.length){ alert("Não há dados para apagar."); return; }
+    var hasSal = (state.adjusts && Object.keys(state.adjusts).length) || (state.salaryBase && Object.keys(state.salaryBase).length);
+    if(!state.entries.length && !state.expenses.length && !hasSal){ alert("Não há dados para apagar."); return; }
     if(askConfirm("Apagar TODAS as diárias e gastos? Isso não pode ser desfeito. Sugestão: baixe um backup antes.")){
-      var oldEntries = state.entries, oldExpenses = state.expenses;
+      var oldEntries = state.entries, oldExpenses = state.expenses, oldAdj = state.adjusts, oldSal = state.salaryBase;
       state.entries = [];
       state.expenses = [];
+      state.adjusts = {};
+      state.salaryBase = {};
       if(!saveState()){
         state.entries = oldEntries;
         state.expenses = oldExpenses;
+        state.adjusts = oldAdj;
+        state.salaryBase = oldSal;
         render();
         return;
       }
@@ -3356,6 +3536,14 @@
     llmState.enabled = !!llmUseBox.checked;
     try{ localStorage.setItem(LLM_PREF, llmState.enabled ? "1" : "0"); }catch(err){}
   });
+  var salBaseEl = document.getElementById("salBase");
+  if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
+  var adjExtraEl = document.getElementById("adjExtra");
+  if(adjExtraEl) adjExtraEl.addEventListener("change", saveAdjDay);
+  var adjFaltaEl = document.getElementById("adjFalta");
+  if(adjFaltaEl) adjFaltaEl.addEventListener("change", saveAdjDay);
+  var adjNoteEl = document.getElementById("adjNote");
+  if(adjNoteEl) adjNoteEl.addEventListener("change", saveAdjDay);
   llmRefresh();
   applyTheme();
   $("#fDate").value = todayISO();

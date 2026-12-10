@@ -162,6 +162,7 @@ public class MainActivity extends Activity {
 
     private void handleViewIntent(Intent intent) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
+        if (!looksLikeBackup(intent)) return;
         String text = readBackup(intent.getData());
         if (text == null) {
             Toast.makeText(this, "Não foi possível abrir esse backup.", Toast.LENGTH_SHORT).show();
@@ -169,6 +170,29 @@ public class MainActivity extends Activity {
         }
         pendingImport = text;
         deliverPendingBackup();
+    }
+
+    private boolean looksLikeBackup(Intent intent) {
+        Uri data = intent.getData();
+        if (data == null) return false;
+        if (BACKUP_MIME.equals(intent.getType())) return true;
+        try (android.database.Cursor c = getContentResolver().query(data,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String name = c.getString(0);
+                if (name != null) {
+                    String lower = name.toLowerCase(java.util.Locale.ROOT);
+                    if (lower.endsWith(".diarias")) return true;
+                    if (lower.contains(".")) return false;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if ("file".equals(data.getScheme())) {
+            String path = data.getPath();
+            return path != null && path.toLowerCase(java.util.Locale.ROOT).endsWith(".diarias");
+        }
+        return true;
     }
 
     private void deliverPendingBackup() {
