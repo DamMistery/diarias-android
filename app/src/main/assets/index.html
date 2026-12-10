@@ -191,6 +191,9 @@
   .month-head .name{font-size:12.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
   .month-head .sum{font-size:13px;font-weight:700}
   .month-head .sum small{display:block;text-align:right;font-size:11px;color:var(--warn);font-weight:600}
+  .month-toggle{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px 2px;margin:-4px 0 -4px -4px;color:var(--muted);cursor:pointer}
+  .month-toggle .arr{font-size:11px;line-height:1;transition:transform .18s}
+  .month-toggle[aria-expanded="false"] .arr{transform:rotate(-90deg)}
 
   .entry{
     background:var(--card);border:1px solid var(--line);border-radius:14px;
@@ -865,7 +868,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.10 beta</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.10</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -942,6 +945,22 @@
   var payingId = null;
   var paySalDate = null;
   var activeFilter = "todas";
+  var COLLAPSED_KEY = "diarias-collapsed-months";
+  var collapsedMonths = (function(){
+    try{
+      var a = JSON.parse(localStorage.getItem(COLLAPSED_KEY) || "[]");
+      var o = {};
+      (Array.isArray(a) ? a : []).forEach(function(k){ o[k] = true; });
+      return o;
+    }catch(err){ return {}; }
+  })();
+  function saveCollapsedMonths(){
+    try{ localStorage.setItem(COLLAPSED_KEY, JSON.stringify(Object.keys(collapsedMonths))); }catch(err){}
+  }
+  function toggleMonth(key){
+    if(collapsedMonths[key]) delete collapsedMonths[key]; else collapsedMonths[key] = true;
+    saveCollapsedMonths();
+  }
   var toastTimer = null;
   var calCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
   var calSelected = null;
@@ -1393,11 +1412,13 @@
       var y = g.key.slice(0,4), m = parseInt(g.key.slice(5,7),10) - 1;
       var name = MONTHS[m] + " de " + y;
       name = name.charAt(0).toUpperCase() + name.slice(1);
-      html += '<div class="month"><div class="month-head"><span class="name">' + esc(name) + '</span>' +
+      var collapsed = !!collapsedMonths[g.key];
+      html += '<div class="month' + (collapsed ? ' collapsed' : '') + '"><div class="month-head">' +
+        '<button type="button" class="month-toggle" data-mtoggle="' + esc(g.key) + '" aria-expanded="' + (collapsed ? "false" : "true") + '" aria-label="' + (collapsed ? "Expandir" : "Recolher") + ' ' + esc(name) + '"><span class="arr">▾</span><span class="name">' + esc(name) + '</span></button>' +
         '<span class="sum">' + money.format(g.total) +
         (g.pend > 0 ? '<small>' + money.format(g.pend) + ' a receber</small>' : '') +
         '</span></div>';
-      g.items.forEach(function(e){
+      if(!collapsed) g.items.forEach(function(e){
         var total = totalOf(e), pv = paidOf(e), rem = remainingOf(e);
         var cls = isPaid(e) ? " done" : "";
         var chipCls = isPaid(e) ? " pago" : (isPartial(e) ? " parcial" : "");
@@ -3355,6 +3376,12 @@
     handleEntryAct(b.dataset.act, b.dataset.id);
   }
   $("#lista").addEventListener("click", entryActListener);
+  $("#lista").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-mtoggle]");
+    if(!b) return;
+    toggleMonth(b.dataset.mtoggle);
+    render();
+  });
   $("#calDetail").addEventListener("click", entryActListener);
 
   $("#btnRecebi").addEventListener("click", openPay);
