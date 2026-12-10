@@ -624,6 +624,7 @@
       <span>Salário: <b id="salBaseTot">R$ 0,00</b></span>
       <span>Extras: <b id="salExtraTot">R$ 0,00</b></span>
       <span>Faltas: <b id="salFaltaTot">R$ 0,00</b></span>
+      <span>A receber: <b id="salPendTot">R$ 0,00</b></span>
     </div>
     <fieldset class="mt">
       <label for="salBase">Salário fixo deste mês (R$)</label>
@@ -772,7 +773,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.9.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.9.2</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -803,7 +804,7 @@
 <div class="modal-backdrop" id="payModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
     <h3 id="payTitle">Registrar recebimento</h3>
-    <p class="modal-sub">O valor é aplicado automaticamente nas <b>diárias mais antigas</b> primeiro.</p>
+    <p class="modal-sub" id="paySub">O valor é aplicado automaticamente nas <b>diárias mais antigas</b> primeiro.</p>
     <p class="modal-sub" id="payInfo"></p>
     <label for="payInput">Valor recebido agora (R$)</label>
     <input type="text" id="payInput" inputmode="decimal" placeholder="0,00" autocomplete="off">
@@ -847,6 +848,7 @@
   var androidDark = null;
   var editingId = null;
   var payingId = null;
+  var paySalDate = null;
   var activeFilter = "todas";
   var toastTimer = null;
   var calCursor = (function(){ var d = new Date(); d.setDate(1); return d; })();
@@ -986,7 +988,30 @@
     var falta = !!x.falta;
     var note = x.note ? String(x.note).slice(0, 80) : "";
     if(!(extra > 0) && !falta && !note) return null;
-    return { extra: round2(extra), falta: falta, note: note };
+    var rec;
+    if(x.rec == null) rec = extra;
+    else {
+      rec = Number(x.rec);
+      if(!isFinite(rec) || rec < 0) rec = 0;
+      if(rec > extra) rec = extra;
+    }
+    return { extra: round2(extra), falta: falta, note: note, rec: round2(rec) };
+  }
+  function salRecOf(a){
+    if(!a) return 0;
+    var extra = Number(a.extra) || 0;
+    if(!(extra > 0)) return 0;
+    if(a.rec == null) return round2(extra);
+    var rec = Number(a.rec) || 0;
+    if(!(rec > 0)) return 0;
+    return round2(Math.min(rec, extra));
+  }
+  function salPendOf(a){
+    if(!a) return 0;
+    return round2(Math.max(0, (Number(a.extra) || 0) - salRecOf(a)));
+  }
+  function salIsPaid(a){
+    return !!a && (Number(a.extra) || 0) > 0 && salPendOf(a) <= 0.004;
   }
   function normalizeAdjusts(o){
     var out = {};
@@ -1010,27 +1035,28 @@
   }
   function salaryMonth(key){
     var base = state.salaryBase && state.salaryBase[key] ? Number(state.salaryBase[key]) || 0 : 0;
-    var extra = 0, falta = 0, faltaDays = 0;
+    var extra = 0, extraRec = 0, falta = 0, faltaDays = 0;
     Object.keys(state.adjusts || {}).forEach(function(d){
       if(d.slice(0, 7) !== key) return;
       var a = state.adjusts[d];
       if(!a) return;
       extra += Number(a.extra) || 0;
+      extraRec += salRecOf(a);
       if(a.falta){ falta += faltaDiscount(d); faltaDays++; }
     });
-    base = round2(base); extra = round2(extra); falta = round2(falta);
-    return { base: base, extra: extra, falta: falta, faltaDays: faltaDays, net: round2(base + extra - falta) };
+    base = round2(base); extra = round2(extra); extraRec = round2(extraRec); falta = round2(falta);
+    return { base: base, extra: extra, extraRec: extraRec, extraPend: round2(extra - extraRec), falta: falta, faltaDays: faltaDays, net: round2(base + extra - falta), netPaid: round2(base + extraRec - falta) };
   }
   function salaryAll(){
     var keys = {};
     Object.keys(state.salaryBase || {}).forEach(function(k){ keys[k] = true; });
     Object.keys(state.adjusts || {}).forEach(function(d){ keys[d.slice(0, 7)] = true; });
-    var out = { base:0, extra:0, falta:0, faltaDays:0, net:0 };
+    var out = { base:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
     Object.keys(keys).forEach(function(k){
       var m = salaryMonth(k);
-      out.base += m.base; out.extra += m.extra; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net;
+      out.base += m.base; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net; out.netPaid += m.netPaid;
     });
-    out.base = round2(out.base); out.extra = round2(out.extra); out.falta = round2(out.falta); out.net = round2(out.net);
+    out.base = round2(out.base); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta); out.net = round2(out.net); out.netPaid = round2(out.netPaid);
     return out;
   }
 
@@ -1323,7 +1349,7 @@
       var m = map[key] || { total:0, paid:0 };
       var salC = salaryMonth(key);
       m.total = round2(m.total + salC.net);
-      m.paid = round2(Math.max(0, m.paid + salC.net));
+      m.paid = round2(Math.max(0, m.paid + salC.netPaid));
       out.push({
         key: key,
         short: SHORT[d.getMonth()],
@@ -1381,6 +1407,8 @@
     if(ex) ex.textContent = money.format(sm.extra);
     var fa = document.getElementById("salFaltaTot");
     if(fa) fa.textContent = money.format(sm.falta);
+    var pe = document.getElementById("salPendTot");
+    if(pe) pe.textContent = money.format(sm.extraPend);
     var el = document.getElementById("salBase");
     if(el && document.activeElement !== el) el.value = state.salaryBase && state.salaryBase[key] ? numToInput(state.salaryBase[key]) : "";
   }
@@ -1398,21 +1426,27 @@
       '<span class="sum">' + dates.length + (dates.length === 1 ? " ajuste" : " ajustes") + '</span></div>';
     dates.forEach(function(d){
       var a = state.adjusts[d];
+      var rec = salRecOf(a), pend = salPendOf(a), paidSal = salIsPaid(a);
       var parts = [];
       if(a.extra > 0) parts.push("Extras +" + money.format(a.extra));
       if(a.falta) parts.push("Falta −" + money.format(faltaDiscount(d)) + " (desconta a diária)");
       if(a.note) parts.push(esc(a.note));
       var netDay = round2((a.extra || 0) - (a.falta ? faltaDiscount(d) : 0));
-      var chip = a.falta ? '<span class="chip pendente">Falta</span>' : (a.extra > 0 ? '<span class="chip pago">Extra</span>' : "");
+      var chip;
+      if(a.extra > 0) chip = '<span class="chip ' + (paidSal ? "pago" : rec > 0.004 ? "parcial" : "pendente") + '">' + (paidSal ? "Pago" : rec > 0.004 ? "Parcial" : "Pendente") + '</span>';
+      else chip = a.falta ? '<span class="chip pendente">Falta</span>' : "";
       html += '<div class="entry sal-item' + (a.falta ? " falta-item" : "") + '">' +
         '<div class="entry-head"><span class="entry-date">' + dateLabel(d) + '</span>' +
-        '<span class="entry-valor">' + money.format(netDay) + '</span></div>' +
-        '<div class="entry-meta">' + parts.join(" • ") + '</div>' +
-        '<div class="entry-foot">' + chip +
-          '<span class="spacer"></span>' +
-          '<button class="link" data-sact="edit" data-sdate="' + esc(d) + '">Editar</button>' +
-          '<button class="link danger" data-sact="del" data-sdate="' + esc(d) + '">Excluir</button>' +
-        '</div></div>';
+        '<span class="entry-valor">' + money.format(netDay) + '</span></div>';
+      if(parts.length) html += '<div class="entry-meta">' + parts.join(" • ") + '</div>';
+      if(a.extra > 0 && rec > 0.004) html += '<div class="entry-pay' + (paidSal ? "" : " partial") + '">Recebido ' + money.format(rec) + (paidSal ? "" : " • falta " + money.format(pend)) + '</div>';
+      html += '<div class="entry-foot">' + chip +
+        '<span class="spacer"></span>' +
+        (a.extra > 0 && !paidSal ? '<button class="link pay" data-sact="pay" data-sdate="' + esc(d) + '">+ Receb</button>' : "") +
+        (paidSal ? '<button class="link" data-sact="reopen" data-sdate="' + esc(d) + '">Reabrir</button>' : "") +
+        '<button class="link" data-sact="edit" data-sdate="' + esc(d) + '">Editar</button>' +
+        '<button class="link danger" data-sact="del" data-sdate="' + esc(d) + '">Excluir</button>' +
+      '</div></div>';
     });
     wrap.innerHTML = html + '</div>';
   }
@@ -1420,8 +1454,10 @@
     renderSalSummary();
     renderSalList();
   }
+  var salEditingRec = 0;
   function resetSalForm(){
     salEditingDate = null;
+    salEditingRec = 0;
     var dEl = document.getElementById("salDate");
     if(dEl) dEl.value = todayISO();
     var eEl = document.getElementById("salExtra");
@@ -1441,6 +1477,7 @@
     var a = adjFor(date);
     if(!a) return;
     salEditingDate = date;
+    salEditingRec = salRecOf(a);
     var dEl = document.getElementById("salDate");
     if(dEl) dEl.value = date;
     var eEl = document.getElementById("salExtra");
@@ -1459,6 +1496,24 @@
     try{ if(eEl) eEl.focus(); }catch(err){}
   }
   function handleSalAction(act, date){
+    if(act === "pay"){ openPaySal(date); return; }
+    if(act === "reopen"){
+      var a0 = adjFor(date);
+      if(!a0 || !(salRecOf(a0) > 0.004)) return;
+      if(!askConfirm("Marcar o extra de " + dateLabel(date) + " como não recebido?")) return;
+      var snap0 = JSON.stringify(state);
+      state.adjusts[date].rec = 0;
+      if(!saveState()){
+        try{ state = JSON.parse(snap0); }catch(err){}
+        renderSal();
+        return;
+      }
+      renderSal();
+      renderChart();
+      refreshCal();
+      toast("Extra reaberto como pendente.");
+      return;
+    }
     if(act === "edit"){ startSalEdit(date); return; }
     if(act === "del"){
       if(!adjFor(date)) return;
@@ -1582,7 +1637,7 @@
     var adj = adjFor(calSelected);
     if(adj){
       var parts = [];
-      if(adj.extra > 0) parts.push("Extras +" + money.format(adj.extra));
+      if(adj.extra > 0) parts.push("Extras +" + money.format(adj.extra) + (salRecOf(adj) > 0.004 ? " · Recebido " + money.format(salRecOf(adj)) : ""));
       if(adj.falta) parts.push("Falta −" + money.format(faltaDiscount(calSelected)) + " (desconta a diária)");
       if(adj.note) parts.push(esc(adj.note));
       var dayNet = round2((adj.extra || 0) - (adj.falta ? faltaDiscount(calSelected) : 0));
@@ -1617,7 +1672,7 @@
         " · recebido " + money.format(d.paid);
       if(pend > 0.004) sub += ' · <span class="pend">falta ' + money.format(pend) + '</span>';
       var salD = salaryMonth(d.key);
-      if(salD.base > 0 || salD.extra > 0 || salD.falta > 0) sub += ' · salário ' + money.format(salD.base) + ' + extras ' + money.format(salD.extra) + ' − faltas ' + money.format(salD.falta);
+      if(salD.base > 0 || salD.extra > 0 || salD.falta > 0) sub += ' · salário ' + money.format(salD.base) + ' + extras ' + money.format(salD.extra) + ' − faltas ' + money.format(salD.falta) + (salD.extraPend > 0.004 ? ' (falta receber ' + money.format(salD.extraPend) + ')' : '');
       return '<div class="graf-row"><div><div class="nm">' + esc(name) + '</div><div class="mt2">' + sub + '</div></div>' +
         '<div class="vl">' + money.format(d.total) + '</div></div>';
     }).join("");
@@ -2034,7 +2089,7 @@
     var ge = aiExpAgg(aiExpenses(p));
     var sal = p.kind === "month" ? salaryMonth(p.key) : { base:0, extra:0, falta:0, faltaDays:0, net:0 };
     if(!a.count && !ge.count && !sal.base && !sal.extra && !sal.falta) return "Ainda não há diárias nem gastos" + p.label + ".";
-    var paidTotal = round2(a.paid + sal.net);
+    var paidTotal = round2(a.paid + (sal.netPaid != null ? sal.netPaid : sal.net));
     var saldo = round2(paidTotal - ge.total);
     var rate = paidTotal > 0 ? Math.round(saldo / paidTotal * 100) : 0;
     var out = ["Resumo financeiro" + p.label + ":"];
@@ -2043,7 +2098,7 @@
     var gl = "• Gastos: " + money.format(ge.total);
     if(ge.pend > 0.004) gl += " (a pagar " + money.format(ge.pend) + ")";
     out.push(gl);
-    if(sal.base > 0 || sal.extra > 0 || sal.falta > 0) out.push("• Salário: " + money.format(sal.base) + " + extras " + money.format(sal.extra) + " − faltas " + money.format(sal.falta) + " = " + money.format(sal.net) + ".");
+    if(sal.base > 0 || sal.extra > 0 || sal.falta > 0) out.push("• Salário: " + money.format(sal.base) + " + extras " + money.format(sal.extra) + " − faltas " + money.format(sal.falta) + " = " + money.format(sal.net) + (sal.extraPend > 0.004 ? " (extras a receber: " + money.format(sal.extraPend) + ")" : "") + ".");
     out.push("• Saldo: " + money.format(saldo));
     if(paidTotal > 0) out.push("• Sobra: " + rate + "% do recebido");
     var cats = Object.keys(ge.cats).map(function(k){ return { cat:k, val:ge.cats[k] }; })
@@ -2218,9 +2273,10 @@
     if(/\b(saldo|sobrou|sobra|lucro|resultado|quanto ficou)\b/.test(t)){
       var saldoExp = aiExpAgg(aiExpenses(p));
       var salB = p.kind === "month" ? salaryMonth(p.key) : salaryAll();
-      var saldo = round2(a.paid + salB.net - saldoExp.total);
-      var sm = "Recebido " + money.format(round2(a.paid + salB.net)) + " − gastos " + money.format(saldoExp.total) + " = saldo de " + money.format(saldo) + p.label + ".";
-      if(salB.base > 0 || salB.extra > 0 || salB.falta > 0) sm += "\nSalário: " + money.format(salB.base) + " + extras " + money.format(salB.extra) + " − faltas " + money.format(salB.falta) + " = " + money.format(salB.net) + ".";
+      var salPaid = salB.netPaid != null ? salB.netPaid : salB.net;
+      var saldo = round2(a.paid + salPaid - saldoExp.total);
+      var sm = "Recebido " + money.format(round2(a.paid + salPaid)) + " − gastos " + money.format(saldoExp.total) + " = saldo de " + money.format(saldo) + p.label + ".";
+      if(salB.base > 0 || salB.extra > 0 || salB.falta > 0) sm += "\nSalário: " + money.format(salB.base) + " + extras " + money.format(salB.extra) + " − faltas " + money.format(salB.falta) + " = " + money.format(salB.net) + (salB.extraPend > 0.004 ? " (extras a receber: " + money.format(salB.extraPend) + ")" : "") + ".";
       if(a.pend > 0.004) sm += "\nAinda tem " + money.format(a.pend) + " a receber.";
       if(saldoExp.pend > 0.004) sm += " E " + money.format(saldoExp.pend) + " em gastos a pagar.";
       if(saldo < 0) sm += "\nVocê gastou mais do que recebeu" + p.label + ".";
@@ -2725,8 +2781,55 @@
     h.style.color = "";
     h.textContent = msg;
   }
+  function openPaySal(date){
+    var a = adjFor(date);
+    if(!a) return;
+    var pend = salPendOf(a);
+    if(!(pend > 0.004)) return;
+    paySalDate = date;
+    payingId = "sal";
+    var sub = document.getElementById("paySub");
+    if(sub) sub.textContent = "O valor entra como recebido neste extra.";
+    $("#payInfo").textContent = "Extra de " + dateLabel(date) + ": " + money.format(a.extra) + " · falta receber " + money.format(pend) + ".";
+    $("#payInput").value = "";
+    $("#payHint").textContent = "";
+    $("#payAll").textContent = "Receber tudo (" + money.format(pend) + ")";
+    $("#payModal").classList.add("open");
+    try{ $("#payInput").focus(); }catch(err){}
+  }
+  function addSalReceipt(value){
+    var d = paySalDate;
+    var a = adjFor(d);
+    if(!a) return false;
+    var pend = salPendOf(a);
+    if(!(value > 0) || !isFinite(value)){ payHintErr("Informe um valor maior que zero."); return false; }
+    if(value > pend + 0.004){ payHintErr("Você só tem " + money.format(pend) + " a receber neste extra."); return false; }
+    var snapshot = JSON.stringify(state);
+    state.adjusts[d].rec = round2(Math.min(a.extra, salRecOf(a) + value));
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      renderSal();
+      return false;
+    }
+    closePay();
+    render();
+    toast("Recebido de " + money.format(round2(value)) + " no extra de " + dateLabel(d) + ".");
+    return true;
+  }
   function updatePayPreview(){
     var h = $("#payHint");
+    if(paySalDate){
+      var aS = adjFor(paySalDate);
+      var vS = parseNum($("#payInput").value);
+      if(!aS || !(vS > 0) || !isFinite(vS)){ h.textContent = ""; return; }
+      var pendS = salPendOf(aS);
+      if(vS > pendS + 0.004){ payHintErr("Você só tem " + money.format(pendS) + " a receber neste extra."); return; }
+      h.style.color = "var(--muted)";
+      h.textContent = round2(pendS - vS) <= 0.004
+        ? "Quita o extra de " + dateLabel(paySalDate) + "."
+        : "Faltarão " + money.format(round2(pendS - vS)) + " a receber neste extra.";
+      return;
+    }
     var v = parseNum($("#payInput").value);
     if(!(v > 0) || !isFinite(v)){ h.textContent = ""; return; }
     var totalPend = sumRemaining();
@@ -2746,7 +2849,10 @@
     h.textContent = "Vai para as mais antigas: " + parts.join(" · ") + ".";
   }
   function openPay(){
+    paySalDate = null;
     payingId = "fifo";
+    var subP = document.getElementById("paySub");
+    if(subP) subP.innerHTML = 'O valor é aplicado automaticamente nas <b>diárias mais antigas</b> primeiro.';
     var totalPend = sumRemaining();
     $("#payInfo").textContent = totalPend > 0
       ? "Total a receber: " + money.format(totalPend) + " — a mais antiga é de " +
@@ -2760,9 +2866,11 @@
   }
   function closePay(){
     payingId = null;
+    paySalDate = null;
     $("#payModal").classList.remove("open");
   }
   function addReceipt(value){
+    if(paySalDate) return addSalReceipt(value);
     if(!(value > 0) || !isFinite(value)){ payHintErr("Informe um valor maior que zero."); return false; }
     var totalPend = sumRemaining();
     if(value > totalPend + 0.004){
@@ -2890,6 +2998,11 @@
   });
   $("#payAll").addEventListener("click", function(){
     if(!payingId) return;
+    if(paySalDate){
+      var aP = adjFor(paySalDate);
+      if(aP) addReceipt(salPendOf(aP));
+      return;
+    }
     var totalPend = sumRemaining();
     if(totalPend > 0) addReceipt(totalPend);
   });
@@ -3340,7 +3453,7 @@
     var wasEdit = !!salEditingDate;
     var snapshot = JSON.stringify(state);
     if(wasEdit && salEditingDate !== date) delete state.adjusts[salEditingDate];
-    state.adjusts[date] = { extra: round2(extra), falta: falta, note: note };
+    state.adjusts[date] = { extra: round2(extra), falta: falta, note: note, rec: round2(Math.min(salEditingRec || 0, extra)) };
     if(!saveState()){
       try{ state = JSON.parse(snapshot); }catch(err){}
       renderSal();
