@@ -896,7 +896,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.2.2</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.2.3</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1496,6 +1496,9 @@
         if(remainingOf(e) > 0.004) set[e.date.slice(0, 7)] = true;
       });
     }
+    state.expenses.forEach(function(e){
+      if(!e.pago) set[e.date.slice(0, 7)] = true;
+    });
     if(mode !== "diarias"){
       Object.keys(state.salaryBase || {}).forEach(function(k){
         if(salaryMonth(k).basePend > 0.004) set[k] = true;
