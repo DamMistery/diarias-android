@@ -447,6 +447,10 @@
   .hero-gastos{text-align:right;padding-top:2px}
   .hero-gastos-val{font-size:20px;font-weight:800;letter-spacing:-.3px;margin-top:2px;white-space:nowrap}
   .total-card .sub-stack{flex-direction:column;align-items:flex-start;gap:5px}
+  .fin-sec{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:800;margin:16px 0 2px}
+  .fin-sec:first-child{margin-top:8px}
+  .fin-subtotal{font-weight:800}
+  .fin-subtotal .vl{font-weight:800}
 </style>
 </head>
 <body>
@@ -765,7 +769,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
-    <p class="hint" style="text-align:center;margin-top:2px">Saldo do mês até agora</p>
+    <p class="hint" style="text-align:center;margin-top:2px">Resultado do período (recebido − pago)</p>
     <div class="gas-total" id="finSaldo">R$ 0,00</div>
     <div style="margin-top:6px">
       <div class="fin-row"><span class="lb">Entrou<span class="sb" id="finEntrouSub"></span></span><span class="vl fin-ok" id="finEntrou">R$ 0,00</span></div>
@@ -775,6 +779,7 @@
       <div class="fin-row"><span class="lb">Se receber tudo e pagar tudo<span class="sb">saldo projetado do mês</span></span><span class="vl" id="finProj">R$ 0,00</span></div>
     </div>
     <p class="hint">Entrou = diárias recebidas + salário e extras recebidos − faltas. Falta entrar = diárias a receber + extras a receber.</p>
+    <div id="finDetail"></div>
     <p class="hint" id="finFaltaNote"></p>
   </section>
 
@@ -893,7 +898,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.3.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.3.2</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1829,6 +1834,40 @@
         });
         pag.innerHTML = hp;
       }
+    }
+    var det = document.getElementById("finDetail");
+    if(det){
+      var salF = f.sal;
+      var catMap = {}, catOrder = [];
+      state.expenses.forEach(function(e){
+        if(e.date.slice(0, 7) !== key || !e.pago) return;
+        if(!catMap[e.cat]){ catMap[e.cat] = 0; catOrder.push(e.cat); }
+        catMap[e.cat] += e.value;
+      });
+      catOrder.sort(function(a, b){ return catMap[b] - catMap[a]; });
+      var pct = function(num, den){ return den > 0.004 ? Math.round((num / den) * 100) + "%" : "—"; };
+      var h2 = '<div class="fin-sec">Receitas recebidas</div>';
+      h2 += finRow("Diárias recebidas", "", f.dPaid, "fin-ok");
+      h2 += finRow("Salário fixo recebido", salF.basePend > 0.004 ? "falta receber " + money.format(salF.basePend) : "", salF.baseRec, "fin-ok");
+      h2 += finRow("Extras recebidos", salF.extraPend > 0.004 ? "falta receber " + money.format(salF.extraPend) : "", salF.extraRec, "fin-ok");
+      h2 += finRow("(−) Faltas descontadas", "", -salF.falta, "fin-bad");
+      h2 += '<div class="fin-row fin-subtotal"><span class="lb">Total de receitas recebidas</span><span class="vl">' + money.format(f.entrou) + '</span></div>';
+      h2 += '<div class="fin-sec">A receber</div>';
+      h2 += finRow("Diárias a receber", "", f.dPend, "fin-warn");
+      h2 += finRow("Salário a receber", "", salF.basePend, "fin-warn");
+      h2 += finRow("Extras a receber", "", salF.extraPend, "fin-warn");
+      h2 += '<div class="fin-sec">Despesas pagas por categoria</div>';
+      if(catOrder.length){
+        catOrder.forEach(function(c){ h2 += finRow(c, "", round2(catMap[c]), "fin-bad"); });
+      }else{
+        h2 += '<div class="fin-row"><span class="lb fin-mut">Nenhuma despesa paga no mês</span><span class="vl fin-mut">R$ 0,00</span></div>';
+      }
+      h2 += '<div class="fin-row fin-subtotal"><span class="lb">Total de despesas pagas</span><span class="vl">' + money.format(f.saiu) + '</span></div>';
+      h2 += '<div class="fin-sec">Indicadores do período</div>';
+      h2 += '<div class="fin-row"><span class="lb">Taxa de economia<span class="sb">resultado ÷ receitas recebidas</span></span><span class="vl">' + pct(f.saldo, f.entrou) + '</span></div>';
+      h2 += '<div class="fin-row"><span class="lb">Comprometimento da renda<span class="sb">despesas pagas ÷ receitas recebidas</span></span><span class="vl">' + pct(f.saiu, f.entrou) + '</span></div>';
+      h2 += '<div class="fin-row"><span class="lb">Contas a pagar no período<span class="sb">gastos ainda não pagos</span></span><span class="vl fin-bad">' + money.format(f.aPagar) + '</span></div>';
+      det.innerHTML = h2;
     }
     var fnote = document.getElementById("finFaltaNote");
     if(fnote){
