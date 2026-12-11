@@ -518,6 +518,11 @@
       <label for="salBase">Salário fixo deste mês (R$)</label>
       <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
     </fieldset>
+    <p class="hint" id="salBaseRecText" style="margin-top:8px"></p>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button type="button" class="tool-btn" id="btnSalBaseRec">+ Receb salário</button>
+      <button type="button" class="btn-ghost" id="btnSalBaseReopen" style="display:none">Reabrir salário</button>
+    </div>
     <p class="hint">O salário fixo é do mês do título acima. Extras e faltas são por dia, no formulário de ajuste mais abaixo.</p>
   </section>
 
@@ -621,15 +626,14 @@
   <section class="card" style="padding:14px">
     <h2 style="font-size:14px;margin:0 0 9px">Resumo do mês</h2>
     <div class="graf-sum">
-      <button type="button" class="graf-sum-card" id="sumBtnDiarias" data-sumgo="diarias"><span>A receber (diárias)</span><b id="sumDiarias">—</b></button>
-      <button type="button" class="graf-sum-card" id="sumBtnSalario" data-sumgo="salario"><span>Salário líquido recebido</span><b id="sumSalario">—</b></button>
+      <button type="button" class="graf-sum-card" id="sumBtnDiarias" data-sumgo="diarias"><span>A receber</span><b id="sumDiarias">—</b></button>
+      <button type="button" class="graf-sum-card" id="sumBtnSalario" data-sumgo="diarias"><span>Renda recebida</span><b id="sumSalario">—</b></button>
       <button type="button" class="graf-sum-card" id="sumBtnGastos" data-sumgo="gastos"><span>Gastos do mês</span><b id="sumGastos">—</b></button>
       <button type="button" class="graf-sum-card" id="sumBtnGeral" data-sumgo="geral"><span>Saldo do mês</span><b id="sumSaldo">—</b></button>
     </div>
   </section>
   <div class="area-seg" id="grafSeg" role="tablist" aria-label="Tipo de gráfico" style="margin-bottom:12px">
-    <button type="button" id="grafTab-diarias" data-gtab="diarias" class="active" aria-selected="true">Diárias</button>
-    <button type="button" id="grafTab-salario" data-gtab="salario" aria-selected="false">Salário</button>
+    <button type="button" id="grafTab-diarias" data-gtab="diarias" class="active" aria-selected="true">Renda</button>
     <button type="button" id="grafTab-gastos" data-gtab="gastos" aria-selected="false">Gastos</button>
     <button type="button" id="grafTab-geral" data-gtab="geral" aria-selected="false">Geral</button>
   </div>
@@ -649,24 +653,6 @@
     <h2>Detalhe por mês</h2>
     <p class="chart-note" id="grafDetailNote"></p>
     <div id="grafDetail"></div>
-  </section>
-  </div>
-
-  <div id="grafBodySalario" style="display:none">
-  <section class="card">
-    <h2>Salário por mês</h2>
-    <p class="chart-note" id="salChartNote"></p>
-    <div id="salChart" class="chart"></div>
-    <div class="chart-legend">
-      <span><i class="dot total"></i>Líquido total</span>
-      <span><i class="dot recv"></i>Líquido recebido</span>
-      <span class="win">últimos 12 meses · valores em R$</span>
-    </div>
-  </section>
-  <section class="card">
-    <h2>Detalhe por mês</h2>
-    <p class="chart-note" id="salGrafDetailNote"></p>
-    <div id="salGrafDetail"></div>
   </section>
   </div>
 
@@ -906,7 +892,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.2</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -982,6 +968,7 @@
   var editingId = null;
   var payingId = null;
   var paySalDate = null;
+  var paySalBaseKey = null;
   var activeFilter = "todas";
   var COLLAPSED_KEY = "diarias-collapsed-months";
   var collapsedMonths = (function(){
@@ -1132,6 +1119,16 @@
     }
     return out;
   }
+  function normalizeSalaryRec(o){
+    var out = {};
+    if(o && typeof o === "object"){
+      Object.keys(o).forEach(function(k){
+        var v = Number(o[k]);
+        if(validMonthKey(k) && isFinite(v) && v > 0 && v <= MAX_UNIT) out[k] = round2(v);
+      });
+    }
+    return out;
+  }
   function normalizeAdjust(x){
     if(!x || typeof x !== "object") return null;
     var extra = Number(x.extra);
@@ -1196,18 +1193,27 @@
       if(a.falta){ falta += faltaDiscount(d); faltaDays++; }
     });
     base = round2(base); extra = round2(extra); extraRec = round2(extraRec); falta = round2(falta);
-    return { base: base, extra: extra, extraRec: extraRec, extraPend: round2(extra - extraRec), falta: falta, faltaDays: faltaDays, net: round2(base + extra - falta), netPaid: round2(base + extraRec - falta) };
+    var baseRec;
+    if(state.salaryRec && state.salaryRec[key] != null){
+      baseRec = Number(state.salaryRec[key]) || 0;
+      if(!(baseRec > 0)) baseRec = 0;
+      if(baseRec > base) baseRec = base;
+    }else{
+      baseRec = key < todayISO().slice(0, 7) ? base : 0;
+    }
+    baseRec = round2(baseRec);
+    return { base: base, baseRec: baseRec, basePend: round2(base - baseRec), extra: extra, extraRec: extraRec, extraPend: round2(extra - extraRec), falta: falta, faltaDays: faltaDays, net: round2(base + extra - falta), netPaid: round2(baseRec + extraRec - falta) };
   }
   function salaryAll(){
     var keys = {};
     Object.keys(state.salaryBase || {}).forEach(function(k){ keys[k] = true; });
     Object.keys(state.adjusts || {}).forEach(function(d){ keys[d.slice(0, 7)] = true; });
-    var out = { base:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
+    var out = { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
     Object.keys(keys).forEach(function(k){
       var m = salaryForMode(k);
-      out.base += m.base; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net; out.netPaid += m.netPaid;
+      out.base += m.base; out.baseRec += m.baseRec || 0; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net; out.netPaid += m.netPaid;
     });
-    out.base = round2(out.base); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta); out.net = round2(out.net); out.netPaid = round2(out.netPaid);
+    out.base = round2(out.base); out.baseRec = round2(out.baseRec); out.basePend = round2(out.base - out.baseRec); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta); out.net = round2(out.net); out.netPaid = round2(out.netPaid);
     return out;
   }
 
@@ -1221,10 +1227,10 @@
         var cats = normalizeCats(s.catNames);
         expenses.forEach(function(e){ if(cats.indexOf(e.cat) < 0 && cats.length < 30) cats.push(e.cat); });
         var valor = Number(s.valor);
-        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries, expenses: expenses, catNames: cats, salaryBase: normalizeSalaryBase(s.salaryBase), adjusts: normalizeAdjusts(s.adjusts) };
+        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries, expenses: expenses, catNames: cats, salaryBase: normalizeSalaryBase(s.salaryBase), salaryRec: normalizeSalaryRec(s.salaryRec), adjusts: normalizeAdjusts(s.adjusts) };
       }
     }catch(err){}
-    return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice(), salaryBase: {}, adjusts: {} };
+    return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice(), salaryBase: {}, salaryRec: {}, adjusts: {} };
   }
   var undoStack = [], redoStack = [], histMute = false;
   function syncHistButtons(){
@@ -1239,7 +1245,7 @@
       try{ prev = localStorage.getItem(KEY); }catch(err0){}
       if(!histMute){
         if(!prev){
-          prev = JSON.stringify({ valor: state.valor || 120, entries: [], expenses: [], catNames: state.catNames || [], salaryBase: {}, adjusts: {} });
+          prev = JSON.stringify({ valor: state.valor || 120, entries: [], expenses: [], catNames: state.catNames || [], salaryBase: {}, salaryRec: {}, adjusts: {} });
         }
         if(prev && prev !== next){
           undoStack.push(prev);
@@ -1377,7 +1383,7 @@
   function salaryForMode(key){
     var sm = salaryMonth(key);
     if((prefs.incomeMode || "hibrido") === "diarias"){
-      return { base:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
+      return { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
     }
     return sm;
   }
@@ -1492,7 +1498,7 @@
     if((prefs.incomeMode || "hibrido") !== "diarias"){
       var salAllH = salaryAll();
       paid += salAllH.netPaid;
-      pend += salAllH.extraPend;
+      pend += salAllH.extraPend + salAllH.basePend;
     }
     $("#totPend").textContent = money.format(pend);
     $("#totPaid").textContent = money.format(paid);
@@ -1688,8 +1694,8 @@
       if(e.pago) gPaid += e.value; else gPend += e.value;
     });
     if(mode === "salario"){ dPaid = 0; dPend = 0; }
-    var entrou = round2(dPaid + sal.base + sal.extraRec - sal.falta);
-    var aReceber = round2(dPend + sal.extraPend);
+    var entrou = round2(dPaid + sal.baseRec + sal.extraRec - sal.falta);
+    var aReceber = round2(dPend + sal.extraPend + sal.basePend);
     var saiu = round2(gPaid);
     var aPagar = round2(gPend);
     var saldo = round2(entrou - saiu);
@@ -1718,7 +1724,7 @@
     set("finSaiu", money.format(f.saiu));
     set("finAPagar", money.format(f.aPagar));
     set("finProj", money.format(f.proj));
-    set("finEntrouSub", "diárias recebidas " + money.format(f.dPaid) + " + salário " + money.format(round2(f.sal.base + f.sal.extraRec - f.sal.falta)));
+    set("finEntrouSub", "diárias recebidas " + money.format(f.dPaid) + " + salário recebido " + money.format(round2(f.sal.baseRec + f.sal.extraRec - f.sal.falta)));
     set("finAReceberSub", "diárias " + money.format(f.dPend) + " · extras " + money.format(f.sal.extraPend));
     set("finSaiuSub", "gastos pagos no mês");
     set("finAPagarSub", "gastos ainda não pagos");
@@ -1763,7 +1769,7 @@
     if(brk){
       brk.innerHTML =
         finRow("Diárias recebidas", "", f.dPaid, "fin-ok") +
-        finRow("Salário fixo", "", f.sal.base, "fin-ok") +
+        finRow("Salário fixo recebido", f.sal.basePend > 0.004 ? "falta receber " + money.format(f.sal.basePend) + " de " + money.format(f.sal.base) : "", f.sal.baseRec, "fin-ok") +
         finRow("Extras recebidos", "", f.sal.extraRec, "fin-ok") +
         finRow("Faltas descontadas", "", -f.sal.falta, "fin-bad") +
         finRow("Total que entrou", "", f.entrou, "") +
@@ -1796,7 +1802,15 @@
     var fa = document.getElementById("salFaltaTot");
     if(fa) fa.textContent = money.format(sm.falta);
     var pe = document.getElementById("salPendTot");
-    if(pe) pe.textContent = money.format(sm.extraPend);
+    if(pe) pe.textContent = money.format(round2(sm.extraPend + sm.basePend));
+    var brt = document.getElementById("salBaseRecText");
+    if(brt) brt.textContent = sm.base > 0
+      ? "Salário fixo recebido " + money.format(sm.baseRec) + " de " + money.format(sm.base) + (sm.basePend > 0.004 ? " · falta receber " + money.format(sm.basePend) : "") + "."
+      : "";
+    var bRec = document.getElementById("btnSalBaseRec");
+    if(bRec) bRec.style.display = sm.basePend > 0.004 ? "" : "none";
+    var bReo = document.getElementById("btnSalBaseReopen");
+    if(bReo) bReo.style.display = sm.baseRec > 0.004 ? "" : "none";
     var el = document.getElementById("salBase");
     if(el && document.activeElement !== el) el.value = state.salaryBase && state.salaryBase[key] ? numToInput(state.salaryBase[key]) : "";
   }
@@ -2128,11 +2142,11 @@
     var curKey = todayISO().slice(0, 7);
     var cur = finMonth(curKey);
     var setSum = function(id, v){ var el = document.getElementById(id); if(el) el.textContent = v; };
-    setSum("sumDiarias", money.format(cur.dPend));
-    setSum("sumSalario", money.format(cur.sal.netPaid));
+    setSum("sumDiarias", money.format(cur.aReceber));
+    setSum("sumSalario", money.format(round2(cur.dPaid + cur.sal.netPaid)));
     setSum("sumGastos", money.format(cur.gTotal));
     setSum("sumSaldo", money.format(cur.saldo));
-    ["diarias","salario","gastos","geral"].forEach(function(k){
+    ["diarias","gastos","geral"].forEach(function(k){
       var btn = document.getElementById("grafTab-" + k);
       if(btn){
         btn.classList.toggle("active", grafSubtab === k);
@@ -2141,8 +2155,7 @@
       var body = document.getElementById("grafBody" + (k === "diarias" ? "Diarias" : k === "salario" ? "Salario" : k === "gastos" ? "Gastos" : "Geral"));
       if(body) body.style.display = grafSubtab === k ? "" : "none";
     });
-    if(grafSubtab === "salario") renderSalGraf();
-    else if(grafSubtab === "gastos") renderGasResumo();
+    if(grafSubtab === "gastos") renderGasResumo();
     else if(grafSubtab === "geral") renderGeralGraf();
     else renderChart();
   }
@@ -2561,7 +2574,12 @@
     var gl = "• Gastos: " + money.format(ge.total);
     if(ge.pend > 0.004) gl += " (a pagar " + money.format(ge.pend) + ")";
     out.push(gl);
-    if(sal.base > 0 || sal.extra > 0 || sal.falta > 0) out.push("• Salário: " + money.format(sal.base) + " + extras " + money.format(sal.extra) + " − faltas " + money.format(sal.falta) + " = " + money.format(sal.net) + (sal.extraPend > 0.004 ? " (extras a receber: " + money.format(sal.extraPend) + ")" : "") + ".");
+    if(sal.base > 0 || sal.extra > 0 || sal.falta > 0){
+      var pendParts = [];
+      if(sal.extraPend > 0.004) pendParts.push("extras a receber: " + money.format(sal.extraPend));
+      if(sal.basePend > 0.004) pendParts.push("salário a receber: " + money.format(sal.basePend));
+      out.push("• Salário: " + money.format(sal.base) + " + extras " + money.format(sal.extra) + " − faltas " + money.format(sal.falta) + " = " + money.format(sal.net) + (pendParts.length ? " (" + pendParts.join(" · ") + ")" : "") + ".");
+    }
     out.push("• Saldo: " + money.format(saldo));
     if(paidTotal > 0) out.push("• Sobra: " + rate + "% do recebido");
     var cats = Object.keys(ge.cats).map(function(k){ return { cat:k, val:ge.cats[k] }; })
@@ -2740,7 +2758,12 @@
       var salPaid = salB.netPaid != null ? salB.netPaid : salB.net;
       var saldo = round2(a.paid + salPaid - saldoExp.total);
       var sm = "Recebido " + money.format(round2(a.paid + salPaid)) + " − gastos " + money.format(saldoExp.total) + " = saldo de " + money.format(saldo) + p.label + ".";
-      if(salB.base > 0 || salB.extra > 0 || salB.falta > 0) sm += "\nSalário: " + money.format(salB.base) + " + extras " + money.format(salB.extra) + " − faltas " + money.format(salB.falta) + " = " + money.format(salB.net) + (salB.extraPend > 0.004 ? " (extras a receber: " + money.format(salB.extraPend) + ")" : "") + ".";
+      if(salB.base > 0 || salB.extra > 0 || salB.falta > 0){
+        var pendPartsB = [];
+        if(salB.extraPend > 0.004) pendPartsB.push("extras a receber: " + money.format(salB.extraPend));
+        if(salB.basePend > 0.004) pendPartsB.push("salário a receber: " + money.format(salB.basePend));
+        sm += "\nSalário: " + money.format(salB.base) + " + extras " + money.format(salB.extra) + " − faltas " + money.format(salB.falta) + " = " + money.format(salB.net) + (pendPartsB.length ? " (" + pendPartsB.join(" · ") + ")" : "") + ".";
+      }
       if(a.pend > 0.004) sm += "\nAinda tem " + money.format(a.pend) + " a receber.";
       if(saldoExp.pend > 0.004) sm += " E " + money.format(saldoExp.pend) + " em gastos a pagar.";
       if(saldo < 0) sm += "\nVocê gastou mais do que recebeu" + p.label + ".";
@@ -3128,6 +3151,41 @@
     h.style.color = "";
     h.textContent = msg;
   }
+  function openPaySalBase(){
+    var key = salMonthKey();
+    var sm = salaryMonth(key);
+    if(!(sm.basePend > 0.004)) return;
+    paySalDate = null;
+    paySalBaseKey = key;
+    payingId = "salbase";
+    var sub = document.getElementById("paySub");
+    if(sub) sub.textContent = "O valor entra como salário fixo recebido neste mês.";
+    $("#payInfo").textContent = "Salário fixo de " + monthTitle(salCursor).toLowerCase() + ": " + money.format(sm.base) + " · falta receber " + money.format(sm.basePend) + ".";
+    $("#payInput").value = "";
+    $("#payHint").textContent = "";
+    $("#payAll").textContent = "Receber tudo (" + money.format(sm.basePend) + ")";
+    $("#payModal").classList.add("open");
+    try{ $("#payInput").focus(); }catch(err){}
+  }
+  function addSalBaseReceipt(value){
+    var key = paySalBaseKey;
+    if(!key) return false;
+    var sm = salaryMonth(key);
+    if(!(value > 0) || !isFinite(value)){ payHintErr("Informe um valor maior que zero."); return false; }
+    if(value > sm.basePend + 0.004){ payHintErr("Você só tem " + money.format(sm.basePend) + " a receber de salário neste mês."); return false; }
+    var snapshot = JSON.stringify(state);
+    if(!state.salaryRec) state.salaryRec = {};
+    state.salaryRec[key] = round2(Math.min(sm.base, sm.baseRec + value));
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      render();
+      return false;
+    }
+    closePay();
+    render();
+    toast("Salário recebido de " + money.format(round2(value)) + ".");
+    return true;
+  }
   function openPaySal(date){
     var a = adjFor(date);
     if(!a) return;
@@ -3165,6 +3223,17 @@
   }
   function updatePayPreview(){
     var h = $("#payHint");
+    if(paySalBaseKey){
+      var vB = parseNum($("#payInput").value);
+      if(!(vB > 0) || !isFinite(vB)){ h.textContent = ""; return; }
+      var pendB = salaryMonth(paySalBaseKey).basePend;
+      if(vB > pendB + 0.004){ payHintErr("Você só tem " + money.format(pendB) + " a receber de salário neste mês."); return; }
+      h.style.color = "var(--muted)";
+      h.textContent = round2(pendB - vB) <= 0.004
+        ? "Quita o salário fixo do mês."
+        : "Faltarão " + money.format(round2(pendB - vB)) + " a receber de salário.";
+      return;
+    }
     if(paySalDate){
       var aS = adjFor(paySalDate);
       var vS = parseNum($("#payInput").value);
@@ -3197,6 +3266,7 @@
   }
   function openPay(){
     paySalDate = null;
+    paySalBaseKey = null;
     payingId = "fifo";
     var subP = document.getElementById("paySub");
     if(subP) subP.innerHTML = 'O valor é aplicado automaticamente nas <b>diárias mais antigas</b> primeiro.';
@@ -3214,9 +3284,11 @@
   function closePay(){
     payingId = null;
     paySalDate = null;
+    paySalBaseKey = null;
     $("#payModal").classList.remove("open");
   }
   function addReceipt(value){
+    if(paySalBaseKey) return addSalBaseReceipt(value);
     if(paySalDate) return addSalReceipt(value);
     if(!(value > 0) || !isFinite(value)){ payHintErr("Informe um valor maior que zero."); return false; }
     var totalPend = sumRemaining();
@@ -3355,6 +3427,10 @@
   });
   $("#payAll").addEventListener("click", function(){
     if(!payingId) return;
+    if(paySalBaseKey){
+      addReceipt(salaryMonth(paySalBaseKey).basePend);
+      return;
+    }
     if(paySalDate){
       var aP = adjFor(paySalDate);
       if(aP) addReceipt(salPendOf(aP));
@@ -4113,6 +4189,7 @@
       expenses: nextExpenses,
       catNames: nextCats,
       salaryBase: normalizeSalaryBase(data.salaryBase),
+      salaryRec: normalizeSalaryRec(data.salaryRec),
       adjusts: normalizeAdjusts(data.adjusts)
     };
     if(!confirm("Substituir os dados atuais pelo backup?")) return;
@@ -4183,16 +4260,18 @@
     var hasSal = (state.adjusts && Object.keys(state.adjusts).length) || (state.salaryBase && Object.keys(state.salaryBase).length);
     if(!state.entries.length && !state.expenses.length && !hasSal){ alert("Não há dados para apagar."); return; }
     if(askConfirm("Apagar TODAS as diárias e gastos? Isso não pode ser desfeito. Sugestão: baixe um backup antes.")){
-      var oldEntries = state.entries, oldExpenses = state.expenses, oldAdj = state.adjusts, oldSal = state.salaryBase;
+      var oldEntries = state.entries, oldExpenses = state.expenses, oldAdj = state.adjusts, oldSal = state.salaryBase, oldSalRec = state.salaryRec;
       state.entries = [];
       state.expenses = [];
       state.adjusts = {};
       state.salaryBase = {};
+      state.salaryRec = {};
       if(!saveState()){
         state.entries = oldEntries;
         state.expenses = oldExpenses;
         state.adjusts = oldAdj;
         state.salaryBase = oldSal;
+        state.salaryRec = oldSalRec;
         render();
         return;
       }
@@ -4211,6 +4290,21 @@
 
   var salBaseEl = document.getElementById("salBase");
   if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
+  var btnSalBaseRecEl = document.getElementById("btnSalBaseRec");
+  if(btnSalBaseRecEl) btnSalBaseRecEl.addEventListener("click", function(){ openPaySalBase(); });
+  var btnSalBaseReopenEl = document.getElementById("btnSalBaseReopen");
+  if(btnSalBaseReopenEl) btnSalBaseReopenEl.addEventListener("click", function(){
+    var key = salMonthKey();
+    if(!(salaryMonth(key).baseRec > 0.004)) return;
+    if(!askConfirm("Marcar o salário fixo de " + monthTitle(salCursor).toLowerCase() + " como não recebido?")) return;
+    var snap = JSON.stringify(state);
+    if(!state.salaryRec) state.salaryRec = {};
+    state.salaryRec[key] = 0;
+    if(!saveState()){
+      try{ state = JSON.parse(snap); }catch(err){}
+    }
+    render();
+  });
   resetSalForm();
   applyTheme();
   $("#fDate").value = todayISO();
