@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA2NCA2NCc+PHJlY3Qgd2lkdGg9JzY0JyBoZWlnaHQ9JzY0JyByeD0nMTQnIGZpbGw9JyMyZjdkZjYnLz48cGF0aCBkPSdNMTggNDVoMjhhMTAgMTAgMCAwIDAgLjgtMTkuOUExNCAxNCAwIDAgMCAxNy40IDI4LjQgOC41IDguNSAwIDAgMCAxOCA0NVonIGZpbGw9JyNmZmYnLz48cmVjdCB4PScyNicgeT0nMjYnIHdpZHRoPSczLjYnIGhlaWdodD0nMTEnIHJ4PScxLjgnIGZpbGw9JyMxNjIzM2EnLz48cmVjdCB4PSczNicgeT0nMjYnIHdpZHRoPSczLjYnIGhlaWdodD0nMTEnIHJ4PScxLjgnIGZpbGw9JyMxNjIzM2EnLz48L3N2Zz4=">
-<title>Minhas diárias</title>
+<title>Minhas finanças</title>
 <script>
 (function(){
   try{
@@ -420,6 +420,29 @@
     max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* v1.11: cantos mais arredondados e visual sofisticado */
+  :root{--radius:24px}
+  html[data-mode="dark"]{--radius:24px}
+  body{background-image:radial-gradient(640px 320px at 88% -6%, var(--accent-soft), transparent 62%), radial-gradient(560px 300px at -10% 22%, var(--ok-bg), transparent 60%)}
+  .card{border-radius:24px;box-shadow:0 12px 32px rgba(16,42,67,.07)}
+  .total-card{border-radius:28px;box-shadow:0 16px 36px rgba(15,30,60,.25)}
+  input,select{border-radius:16px}
+  .btn-primary,.btn-ghost,.tool-btn{border-radius:18px}
+  .entry{border-radius:20px}
+  .area-seg{border-radius:22px}
+  .area-seg button{border-radius:17px}
+  .hotbtn{border-radius:18px}
+  .modal{border-radius:28px}
+  .icon-btn{border-radius:14px}
+  .chip{border-radius:999px}
+  .graf-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .graf-sum-card{text-align:left;background:var(--input);border:1px solid var(--line);border-radius:18px;padding:10px 12px;cursor:pointer;color:var(--ink);font-family:inherit}
+  .graf-sum-card span{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+  .graf-sum-card b{display:block;font-size:15px;font-weight:800;margin-top:3px}
+  .hist-btn:disabled{opacity:.32}
+  .income-seg{display:flex;gap:4px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px}
+  .income-seg button{flex:1;border:0;background:none;color:#fff;font-weight:700;font-size:12.5px;padding:8px 4px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .income-seg button.active{background:#fff;color:var(--accent-d)}
 </style>
 </head>
 <body>
@@ -432,9 +455,15 @@
       <rect x="22.2" y="15.5" width="2.4" height="7" rx="1.2" fill="#16233a"/>
     </svg>
     <div class="head-text">
-      <h1 id="headTitle">Minhas diárias</h1>
+      <h1 id="headTitle">Minhas finanças</h1>
       <p id="headSub">Conte os dias e veja quanto tem a receber</p>
     </div>
+    <button type="button" class="icon-btn hist-btn" id="btnUndo" aria-label="Desfazer última alteração" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button type="button" class="icon-btn hist-btn" id="btnRedo" aria-label="Refazer alteração desfeita" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></svg>
+    </button>
     <button type="button" class="icon-btn" id="btnTheme" aria-label="Alternar entre modo claro e escuro">
       <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
       <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -457,6 +486,14 @@
     <div class="sub">
       <span>Recebido: <b id="totPaid">R$ 0,00</b></span>
       <span>Total: <b id="totAll">R$ 0,00</b></span>
+    </div>
+    <div style="margin-top:12px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.75);margin-bottom:6px">Minha renda</div>
+      <div class="income-seg" id="incomeSeg" role="tablist" aria-label="Como calculo minha renda">
+        <button type="button" id="imDiarias" data-imode="diarias" aria-selected="false">Diárias</button>
+        <button type="button" id="imSalario" data-imode="salario" aria-selected="false">Salário</button>
+        <button type="button" id="imHibrido" data-imode="hibrido" aria-selected="true">Os dois</button>
+      </div>
     </div>
     <button type="button" class="btn-recebi" id="btnRecebi">Recebi um valor</button>
   </section>
@@ -535,6 +572,15 @@
   </section><!-- fecha mainCal -->
 
   <section id="mainGrafico" style="display:none">
+  <section class="card" style="padding:14px">
+    <h2 style="font-size:14px;margin:0 0 9px">Resumo do mês</h2>
+    <div class="graf-sum">
+      <button type="button" class="graf-sum-card" id="sumBtnDiarias" data-sumgo="diarias"><span>A receber (diárias)</span><b id="sumDiarias">—</b></button>
+      <button type="button" class="graf-sum-card" id="sumBtnSalario" data-sumgo="salario"><span>Salário líquido recebido</span><b id="sumSalario">—</b></button>
+      <button type="button" class="graf-sum-card" id="sumBtnGastos" data-sumgo="gastos"><span>Gastos do mês</span><b id="sumGastos">—</b></button>
+      <button type="button" class="graf-sum-card" id="sumBtnGeral" data-sumgo="geral"><span>Saldo do mês</span><b id="sumSaldo">—</b></button>
+    </div>
+  </section>
   <div class="area-seg" id="grafSeg" role="tablist" aria-label="Tipo de gráfico" style="margin-bottom:12px">
     <button type="button" id="grafTab-diarias" data-gtab="diarias" class="active" aria-selected="true">Diárias</button>
     <button type="button" id="grafTab-salario" data-gtab="salario" aria-selected="false">Salário</button>
@@ -739,6 +785,11 @@
   </section>
 
   <section class="card">
+    <h2>De onde veio e para onde foi</h2>
+    <div id="finBreak"></div>
+  </section>
+
+  <section class="card">
     <h2>O que falta receber</h2>
     <div id="finReceber"></div>
   </section>
@@ -777,18 +828,6 @@
       </button>
     </form>
     <p class="ai-note">Assistente local: usa apenas os dados das suas diárias.</p>
-  </section>
-  <section class="card llm-card" id="llmCard">
-    <h2>Modelo local <span class="tag">beta</span></h2>
-    <p class="chart-note">FunctionGemma 270M · interpreta frases livres no aparelho</p>
-    <div class="llm-state" id="llmState">Verificando…</div>
-    <div class="llm-track" id="llmTrack" hidden><div class="llm-bar" id="llmBar"></div></div>
-    <div class="llm-actions">
-      <button type="button" class="btn-primary" id="llmDownload">Baixar modelo (283 MB)</button>
-      <button type="button" class="tool-btn" id="llmDelete">Remover</button>
-    </div>
-    <label class="llm-toggle"><input type="checkbox" id="llmUse"> Usar o modelo quando o assistente não entender</label>
-    <p class="llm-note" id="llmNote">O download usa internet uma vez; depois roda offline. O modelo só sugere; você confirma antes de lançar.</p>
   </section>
   </section><!-- fecha mainIA -->
 
@@ -855,6 +894,9 @@
     <div class="wd-row"><label for="cfgConfirm">Confirmar exclusão</label>
       <select id="cfgConfirm"><option value="1">Sim</option><option value="0">Não</option></select>
     </div>
+    <div class="wd-row"><label for="cfgIncome">Como calculo minha renda</label>
+      <select id="cfgIncome"><option value="diarias">Só diárias</option><option value="salario">Só salário</option><option value="hibrido" selected>Diárias + salário (híbrido)</option></select>
+    </div>
   </section>
 
   <section class="card cfg-card">
@@ -868,7 +910,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v1.10</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.0</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -886,9 +928,9 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg>
     <span id="hotGrafLabel">Gráfico</span>
   </button>
-  <button type="button" class="hotbtn" id="tabIA" aria-label="Assistente de cálculos" data-tab="ia">
+  <button type="button" class="hotbtn" id="tabIA" aria-label="Agente de finanças" data-tab="ia">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="M18.5 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z"/></svg>
-    <span>IA</span>
+    <span>Agente</span>
   </button>
   <button type="button" class="hotbtn" id="tabConfig" aria-label="Configurações" data-tab="config">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.11 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
@@ -1166,7 +1208,7 @@
     Object.keys(state.adjusts || {}).forEach(function(d){ keys[d.slice(0, 7)] = true; });
     var out = { base:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
     Object.keys(keys).forEach(function(k){
-      var m = salaryMonth(k);
+      var m = salaryForMode(k);
       out.base += m.base; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net; out.netPaid += m.netPaid;
     });
     out.base = round2(out.base); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta); out.net = round2(out.net); out.netPaid = round2(out.netPaid);
@@ -1188,9 +1230,62 @@
     }catch(err){}
     return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice(), salaryBase: {}, adjusts: {} };
   }
+  var undoStack = [], redoStack = [], histMute = false;
+  function syncHistButtons(){
+    var u = document.getElementById("btnUndo"), r = document.getElementById("btnRedo");
+    if(u) u.disabled = !undoStack.length;
+    if(r) r.disabled = !redoStack.length;
+  }
   function saveState(){
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    try{
+      var next = JSON.stringify(state);
+      var prev = null;
+      try{ prev = localStorage.getItem(KEY); }catch(err0){}
+      if(!histMute){
+        if(!prev){
+          prev = JSON.stringify({ valor: state.valor || 120, entries: [], expenses: [], catNames: state.catNames || [], salaryBase: {}, adjusts: {} });
+        }
+        if(prev && prev !== next){
+          undoStack.push(prev);
+          if(undoStack.length > 40) undoStack.shift();
+          redoStack = [];
+        }
+      }
+      localStorage.setItem(KEY, next);
+      syncHistButtons();
+      return true;
+    }
     catch(err){ alert("Não consegui salvar no aparelho. Faça um backup pelo menu abaixo."); return false; }
+  }
+  function histRestore(serialized){
+    histMute = true;
+    try{ localStorage.setItem(KEY, serialized); }
+    catch(err){ histMute = false; return false; }
+    state = loadState();
+    histMute = false;
+    return true;
+  }
+  function undoAction(){
+    if(!undoStack.length){ toast("Nada para desfazer."); return; }
+    var cur = null;
+    try{ cur = localStorage.getItem(KEY); }catch(err){}
+    var prev = undoStack.pop();
+    if(cur) redoStack.push(cur);
+    if(!histRestore(prev)){ syncHistButtons(); return; }
+    syncHistButtons();
+    render();
+    toast("Desfeito.");
+  }
+  function redoAction(){
+    if(!redoStack.length){ toast("Nada para refazer."); return; }
+    var cur = null;
+    try{ cur = localStorage.getItem(KEY); }catch(err){}
+    var nxt = redoStack.pop();
+    if(cur) undoStack.push(cur);
+    if(!histRestore(nxt)){ syncHistButtons(); return; }
+    syncHistButtons();
+    render();
+    toast("Refeito.");
   }
 
   function loadTheme(){
@@ -1247,11 +1342,15 @@
   }
   var weekdayValues = loadWeekdayValues();
   var quickValues = loadQuickValues();
-  var ORDER_KEY = "diarias-order", CONFIRM_KEY = "diarias-confirm";
+  var ORDER_KEY = "diarias-order", CONFIRM_KEY = "diarias-confirm", INCOME_KEY = "diarias-income-mode";
   function loadPrefs(){
-    var out = { order: "desc", confirm: "1" };
+    var out = { order: "desc", confirm: "1", incomeMode: "hibrido" };
     try{ if(localStorage.getItem(ORDER_KEY) === "asc") out.order = "asc"; }catch(err){}
     try{ if(localStorage.getItem(CONFIRM_KEY) === "0") out.confirm = "0"; }catch(err){}
+    try{
+      var im = localStorage.getItem(INCOME_KEY);
+      if(im === "diarias" || im === "salario" || im === "hibrido") out.incomeMode = im;
+    }catch(err){}
     return out;
   }
   var prefs = loadPrefs();
@@ -1259,14 +1358,33 @@
     try{
       localStorage.setItem(ORDER_KEY, prefs.order);
       localStorage.setItem(CONFIRM_KEY, prefs.confirm);
+      localStorage.setItem(INCOME_KEY, prefs.incomeMode);
     }catch(err){}
   }
   function syncPrefsUI(){
-    var o = $("#cfgOrder"), c = $("#cfgConfirm");
+    var o = $("#cfgOrder"), c = $("#cfgConfirm"), ic = $("#cfgIncome");
     if(o) o.value = prefs.order;
     if(c) c.value = prefs.confirm;
+    if(ic) ic.value = prefs.incomeMode || "hibrido";
+    syncIncomeSeg();
   }
   function askConfirm(msg){ return prefs.confirm === "0" ? true : confirm(msg); }
+  function syncIncomeSeg(){
+    ["diarias","salario","hibrido"].forEach(function(m){
+      var b = document.getElementById(m === "diarias" ? "imDiarias" : m === "salario" ? "imSalario" : "imHibrido");
+      if(b){
+        b.classList.toggle("active", (prefs.incomeMode || "hibrido") === m);
+        b.setAttribute("aria-selected", (prefs.incomeMode || "hibrido") === m ? "true" : "false");
+      }
+    });
+  }
+  function salaryForMode(key){
+    var sm = salaryMonth(key);
+    if((prefs.incomeMode || "hibrido") === "diarias"){
+      return { base:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
+    }
+    return sm;
+  }
   function dowOfISO(iso){
     var p = String(iso || "").slice(0, 10).split("-");
     if(p.length < 3) return -1;
@@ -1374,6 +1492,12 @@
       paid += paidOf(e);
       pend += remainingOf(e);
     });
+    if((prefs.incomeMode || "hibrido") === "salario"){ paid = 0; pend = 0; }
+    if((prefs.incomeMode || "hibrido") !== "diarias"){
+      var salAllH = salaryAll();
+      paid += salAllH.netPaid;
+      pend += salAllH.extraPend;
+    }
     $("#totPend").textContent = money.format(pend);
     $("#totPaid").textContent = money.format(paid);
     $("#totAll").textContent = money.format(pend + paid);
@@ -1464,7 +1588,7 @@
       var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       var key = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
       var m = map[key] || { total:0, paid:0 };
-      var salC = salaryMonth(key);
+      var salC = salaryForMode(key);
       m.total = round2(m.total + salC.net);
       m.paid = round2(Math.max(0, m.paid + salC.netPaid));
       out.push({
@@ -1520,13 +1644,15 @@
       if(e.date.slice(0, 7) !== key) return;
       dTotal += totalOf(e); dPaid += paidOf(e); dPend += remainingOf(e);
     });
-    var sal = salaryMonth(key);
+    var mode = prefs.incomeMode || "hibrido";
+    var sal = salaryForMode(key);
     var gTotal = 0, gPaid = 0, gPend = 0;
     state.expenses.forEach(function(e){
       if(e.date.slice(0, 7) !== key) return;
       gTotal += e.value;
       if(e.pago) gPaid += e.value; else gPend += e.value;
     });
+    if(mode === "salario"){ dPaid = 0; dPend = 0; }
     var entrou = round2(dPaid + sal.base + sal.extraRec - sal.falta);
     var aReceber = round2(dPend + sal.extraPend);
     var saiu = round2(gPaid);
@@ -1563,9 +1689,9 @@
     set("finAPagarSub", "gastos ainda não pagos");
     var rec = document.getElementById("finReceber");
     if(rec){
-      var pendEntries = state.entries.filter(function(e){ return e.date.slice(0, 7) === key && remainingOf(e) > 0.004; })
+      var pendEntries = (prefs.incomeMode === "salario" ? [] : state.entries.filter(function(e){ return e.date.slice(0, 7) === key && remainingOf(e) > 0.004; }))
         .sort(function(a, b){ return a.date < b.date ? -1 : 1; });
-      var pendExtras = Object.keys(state.adjusts || {}).filter(function(d){ return d.slice(0, 7) === key && salPendOf(state.adjusts[d]) > 0.004; })
+      var pendExtras = (prefs.incomeMode === "diarias" ? [] : Object.keys(state.adjusts || {}).filter(function(d){ return d.slice(0, 7) === key && salPendOf(state.adjusts[d]) > 0.004; }))
         .sort();
       if(!pendEntries.length && !pendExtras.length){
         rec.innerHTML = '<div class="empty">Nada a receber neste mês. Tudo que estava previsto já entrou.</div>';
@@ -1597,6 +1723,16 @@
         });
         pag.innerHTML = hp;
       }
+    }
+    var brk = document.getElementById("finBreak");
+    if(brk){
+      brk.innerHTML =
+        finRow("Diárias recebidas", "", f.dPaid, "fin-ok") +
+        finRow("Salário fixo", "", f.sal.base, "fin-ok") +
+        finRow("Extras recebidos", "", f.sal.extraRec, "fin-ok") +
+        finRow("Faltas descontadas", "", -f.sal.falta, "fin-bad") +
+        finRow("Total que entrou", "", f.entrou, "") +
+        finRow("Gastos pagos", "", -f.saiu, "fin-bad");
     }
     var salEl = document.getElementById("finSalario");
     if(salEl){
@@ -1992,6 +2128,13 @@
     }
   }
   function renderGrafico(){
+    var curKey = todayISO().slice(0, 7);
+    var cur = finMonth(curKey);
+    var setSum = function(id, v){ var el = document.getElementById(id); if(el) el.textContent = v; };
+    setSum("sumDiarias", money.format(cur.dPend));
+    setSum("sumSalario", money.format(cur.sal.netPaid));
+    setSum("sumGastos", money.format(cur.gTotal));
+    setSum("sumSaldo", money.format(cur.saldo));
     ["diarias","salario","gastos","geral"].forEach(function(k){
       var btn = document.getElementById("grafTab-" + k);
       if(btn){
@@ -2410,7 +2553,7 @@
       a = aiAgg(list);
     }
     var ge = aiExpAgg(aiExpenses(p));
-    var sal = p.kind === "month" ? salaryMonth(p.key) : { base:0, extra:0, falta:0, faltaDays:0, net:0 };
+    var sal = p.kind === "month" ? salaryForMode(p.key) : { base:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
     if(!a.count && !ge.count && !sal.base && !sal.extra && !sal.falta) return "Ainda não há diárias nem gastos" + p.label + ".";
     var paidTotal = round2(a.paid + (sal.netPaid != null ? sal.netPaid : sal.net));
     var saldo = round2(paidTotal - ge.total);
@@ -2596,7 +2739,7 @@
 
     if(/\b(saldo|sobrou|sobra|lucro|resultado|quanto ficou)\b/.test(t)){
       var saldoExp = aiExpAgg(aiExpenses(p));
-      var salB = p.kind === "month" ? salaryMonth(p.key) : salaryAll();
+      var salB = p.kind === "month" ? salaryForMode(p.key) : salaryAll();
       var salPaid = salB.netPaid != null ? salB.netPaid : salB.net;
       var saldo = round2(a.paid + salPaid - saldoExp.total);
       var sm = "Recebido " + money.format(round2(a.paid + salPaid)) + " − gastos " + money.format(saldoExp.total) + " = saldo de " + money.format(saldo) + p.label + ".";
@@ -2762,6 +2905,7 @@
         return;
       }
     }
+    if(aiAutoLaunch(text)) return;
     var answer, follow = null;
     aiPending = null;
     try{
@@ -2774,10 +2918,6 @@
         : aiFollow(aiNormalize(text));
     }catch(err){
       answer = "Não consegui calcular isso. Tente reformular a pergunta.";
-    }
-    if(!aiPending && /^(Não entendi|Não consegui)/.test(answer) && llmEnabled()){
-      llmAskFallback(text);
-      return;
     }
     aiBubble("bot", answer, follow);
   }
@@ -2799,283 +2939,8 @@
     ]);
   }
 
-  var llmState = { supported:false, installed:false, downloading:false, loading:false, loaded:false, progress:0, error:"", enabled:false, busy:false };
-  var llmReq = 0;
-  var LLM_PREF = "diarias-llm-use";
-  function llmBridge(){ return window.AndroidLLM || null; }
-  function llmModelName(){ return "FunctionGemma 270M"; }
-  function llmRefresh(){
-    var b = llmBridge();
-    if(!b || !b.status){
-      llmState.supported = false;
-      renderLLMState();
-      return;
-    }
-    llmState.supported = true;
-    try{ applyLLMStatus(JSON.parse(b.status())); }catch(err){ renderLLMState(); }
-  }
-  function applyLLMStatus(st){
-    if(!st) return;
-    llmState.supported = true;
-    ["installed","downloading","loading","loaded","error"].forEach(function(k){
-      if(st[k] != null) llmState[k] = st[k];
-    });
-    if(st.progress != null) llmState.progress = Number(st.progress) || 0;
-    renderLLMState();
-  }
-  function renderLLMState(){
-    var el = document.getElementById("llmState");
-    var track = document.getElementById("llmTrack");
-    var bar = document.getElementById("llmBar");
-    var dl = document.getElementById("llmDownload");
-    var del = document.getElementById("llmDelete");
-    var use = document.getElementById("llmUse");
-    if(!el) return;
-    if(!llmState.supported){
-      el.innerHTML = '<span class="muted">Modelo local indisponível nesta versão.</span>';
-      if(track) track.hidden = true;
-      if(dl) dl.hidden = true;
-      if(del) del.hidden = true;
-      if(use){ use.checked = false; use.disabled = true; }
-      return;
-    }
-    if(use){
-      use.disabled = !llmState.installed;
-      use.checked = !!(llmState.installed && llmState.enabled);
-    }
-    if(track) track.hidden = !llmState.downloading;
-    if(bar) bar.style.width = Math.max(0, Math.min(100, llmState.progress)) + "%";
-    if(dl) dl.hidden = llmState.installed || llmState.downloading;
-    if(del) del.hidden = !llmState.installed || llmState.downloading;
-    if(llmState.downloading){
-      el.textContent = "Baixando " + llmModelName() + "… " + Math.round(llmState.progress) + "%";
-      return;
-    }
-    if(llmState.error){
-      el.innerHTML = '<span class="muted">Falhou: ' + esc(llmState.error) + '</span>';
-      return;
-    }
-    if(llmState.loading){ el.textContent = "Carregando modelo…"; return; }
-    if(llmState.loaded){ el.textContent = "Pronto para usar"; return; }
-    if(llmState.installed){ el.textContent = "Instalado · " + llmModelName(); return; }
-    el.innerHTML = '<span class="muted">Não instalado · ' + llmModelName() + '</span>';
-  }
-  function llmDownloadModel(){
-    var b = llmBridge();
-    if(!b || !b.download) return;
-    llmState.error = "";
-    llmState.downloading = true;
-    llmState.progress = 0;
-    renderLLMState();
-    try{ b.download(); }catch(err){ llmState.downloading = false; llmState.error = "Falha ao iniciar o download."; renderLLMState(); }
-  }
-  function llmDeleteModel(){
-    if(!askConfirm("Remover o modelo local? O download terá que ser feito de novo.")) return;
-    var b = llmBridge();
-    if(!b || !b.remove) return;
-    try{ b.remove(); }catch(err){}
-    llmState.installed = false; llmState.loaded = false; llmState.loading = false; llmState.error = "";
-    llmState.enabled = false; localStorage.removeItem(LLM_PREF);
-    renderLLMState();
-    toast("Modelo local removido.");
-  }
-  function llmEnabled(){
-    return llmState.supported && llmState.installed && llmState.enabled;
-  }
-  function llmTools(){
-    return [
-      { type:"function", function:{ name:"add_expense", description:"Registra um gasto. Use quando o usuário diz que gastou, pagou ou comprou algo.", parameters:{ type:"object", properties:{
-        value:{ type:"number", description:"Valor em reais" },
-        description:{ type:"string", description:"Descrição curta do gasto" },
-        category:{ type:"string", enum: state.catNames },
-        paid:{ type:"boolean", description:"true se já pagou; false se é conta a pagar" }
-      }, required:["value","description","category"] } } },
-      { type:"function", function:{ name:"add_daily", description:"Registra diárias de trabalho. Use quando o usuário diz que fez ou trabalhou diárias.", parameters:{ type:"object", properties:{
-        qty:{ type:"number", description:"Quantidade de diárias" },
-        unit:{ type:"number", description:"Valor de cada diária" }
-      }, required:["qty","unit"] } } },
-      { type:"function", function:{ name:"open_screen", description:"Abre uma tela do aplicativo.", parameters:{ type:"object", properties:{
-        screen:{ type:"string", enum:["calendario","gastos","salario","geral","grafico","config","inicio"] }
-      }, required:["screen"] } } }
-    ];
-  }
-  function llmToolByName(name){
-    var all = llmTools();
-    for(var i = 0; i < all.length; i++) if(all[i].function.name === name) return all[i];
-    return all[0];
-  }
-  function llmRouteTool(text){
-    var t = aiNormalize(text || "");
-    if(/\bdiarias?\b|trabalhei|trabalhar|fiz \d/.test(t)) return "add_daily";
-    var navWord = /\b(calendario|grafico|configuracoes|salario|gastos|dashboard|inicio)\b/.test(t);
-    var navVerb = /\b(abre|abrir|mostra|exibe|vai para|ir para|quero ver)\b/.test(t);
-    if(navVerb || (navWord && !/\d/.test(t))) return "open_screen";
-    return "add_expense";
-  }
-  function llmSystemPrompt(tool){
-    var head = "Você só pode chamar a função " + tool + ". Hoje é " + todayISO() + ". Categorias: " + state.catNames.join(", ") + ". " +
-      "Se a data não foi dita, omita a data. Responda apenas com uma chamada de função, sem texto antes ou depois.\n";
-    if(tool === "add_daily"){
-      return head + "Exemplos:\n" +
-        "\"Fiz 2 diárias a 150 na sexta\" -> add_daily{qty:2,unit:150}\n" +
-        "\"Trabalhei 1 diária de 200 anteontem\" -> add_daily{qty:1,unit:200}\n" +
-        "\"3 diárias a 180 hoje\" -> add_daily{qty:3,unit:180}";
-    }
-    if(tool === "open_screen"){
-      return head + "Exemplos:\n" +
-        "\"Abre o calendário\" -> open_screen{screen:calendario}\n" +
-        "\"Mostra meus gastos\" -> open_screen{screen:gastos}\n" +
-        "\"Abre o gráfico\" -> open_screen{screen:grafico}\n" +
-        "\"Meu salário\" -> open_screen{screen:salario}";
-    }
-    return head + "Exemplos:\n" +
-      "\"Gastei 30 no mercado ontem\" -> add_expense{value:30,description:mercado,category:Mercado,paid:true}\n" +
-      "\"Comprei um remédio por 18,50 hoje\" -> add_expense{value:18.5,description:remedio,category:Saúde,paid:true}\n" +
-      "\"Paguei 25 de luz dia 5\" -> add_expense{value:25,description:luz,category:Contas,paid:true}\n" +
-      "\"Conta de luz 90 pra pagar\" -> add_expense{value:90,description:luz,category:Contas,paid:false}";
-  }
-  function fgCleanVal(v){
-    var out = String(v == null ? "" : v).replace(/<\/?escape>/gi, " ").replace(/^["'\s]+|["'\s]+$/g, "").trim();
-    if(/categoria\s*:/i.test(out)) out = out.split(/categoria\s*:/i)[0].trim();
-    return out;
-  }
-  function parseFunctionGemma(raw){
-    var src = String(raw == null ? "" : raw);
-    var m = src.match(/call\s*:\s*([A-Za-z_][A-Za-z0-9_]*)\s*\{([\s\S]*?)\}(?=<end_function_call>|$|<start_function_call>)/);
-    if(m){
-      var args = {}, re = /["']?([A-Za-z_][A-Za-z0-9_]*)["']?\s*:\s*(?:<escape>([\s\S]*?)(?:<\/escape>|<escape>)|([^,}]*))/g, a;
-      while((a = re.exec(m[2]))){
-        if(a[1] in args) continue;
-        var v = a[2] != null ? a[2] : a[3];
-        args[a[1]] = fgCleanVal(v);
-      }
-      return { name:m[1], args:args };
-    }
-    var jm = src.match(/\{[\s\S]*\}/);
-    if(jm){
-      try{
-        var o = JSON.parse(jm[0]);
-        var nm = o.name || o.function || "";
-        var ag = o.arguments != null ? o.arguments : (o.args != null ? o.args : o);
-        if(typeof ag === "string"){ try{ ag = JSON.parse(ag); }catch(err2){ ag = null; } }
-        if(nm && ag && typeof ag === "object") return { name:String(nm), args:ag };
-      }catch(err){}
-    }
-    return null;
-  }
-  function llmCategory(raw, text){
-    var hit = aiCatMatch(text) || aiCatMatch(aiNormalize(String(raw || ""))) || aiGuessCat(text);
-    if(hit && state.catNames.indexOf(hit) >= 0) return hit;
-    return state.catNames[0] || "Outros";
-  }
-  function llmTextNums(t){
-    try{ return aiNumbers(t) || []; }catch(err){ return []; }
-  }
-  function llmNumInList(v, list){
-    return list.some(function(n){ return Math.abs(n - v) < 0.005; });
-  }
-  function llmConfirmActions(){
-    return [{ act:"confirm-ai", label:"Confirmar" }, { act:"cancel-ai", label:"Cancelar" }];
-  }
-  function llmHandleAction(call, text){
-    var t = aiNormalize(text || "");
-    if(call.name === "open_screen"){
-      var map = { calendario:"cal", gastos:"gas", salario:"sal", geral:"geral", grafico:"graf", config:"config", inicio:"dash" };
-      var sv = aiNormalize(String(call.args.screen || ""));
-      var tab = map[sv];
-      if(!tab){
-        if(sv.indexOf("calend") >= 0) tab = "cal";
-        else if(sv.indexOf("gast") >= 0) tab = "gas";
-        else if(sv.indexOf("sal") >= 0) tab = "sal";
-        else if(sv.indexOf("graf") >= 0) tab = "graf";
-        else if(sv.indexOf("config") >= 0) tab = "config";
-        else if(sv.indexOf("inici") >= 0 || sv.indexOf("dash") >= 0) tab = "dash";
-      }
-      if(!tab) return false;
-      setTimeout(function(){ activateTab(tab); }, 350);
-      aiBubble("bot", "Abrindo " + (tab === "cal" ? "calendário" : tab === "gas" ? "gastos" : tab === "sal" ? "salário" : tab === "geral" ? "geral" : tab === "graf" ? "gráfico" : tab === "config" ? "configurações" : "início") + ".");
-      return true;
-    }
-    if(call.name === "add_expense"){
-      var tNums = llmTextNums(t);
-      var value = parseNum(call.args.value);
-      if(tNums.length && !(value > 0) || (tNums.length && value > 0 && !llmNumInList(value, tNums))){
-        value = Math.max.apply(null, tNums);
-      }
-      if(!(value > 0 && value <= MAX_UNIT)) return false;
-      var cat = llmCategory(call.args.category, t);
-      var mDesc = fgCleanVal(call.args.description || "")
-        .replace(/^(registra(r)?|anota(r)?|gasto de|gasto no|gasto com)\s+/i, "").trim();
-      var tDesc = aiExpenseDesc(text, cat);
-      var desc = tDesc && tDesc.length >= 2 ? tDesc : mDesc;
-      if(desc.length < 2) desc = mDesc;
-      desc = desc.slice(0, 80);
-      var date = aiParseDate(t);
-      var paid = !/\b(conta|contas|vou pagar|a pagar|boleto|fatura|pra pagar|para pagar)\b/.test(t);
-      aiPending = { type:"expense", value:round2(value), cat:cat, desc:desc, date:date, awaitDate:!date, pago:paid };
-      aiBubble("bot", aiPending.awaitDate ? aiDraftQuestion(aiPending) : aiDraftText(aiPending),
-        aiPending.awaitDate ? aiDateActions() : llmConfirmActions());
-      return true;
-    }
-    if(call.name === "add_daily"){
-      var qty = parseNum(call.args.qty), unit = parseNum(call.args.unit);
-      var dNums = llmTextNums(t);
-      if(dNums.length >= 2 && (!llmNumInList(qty, dNums) || !llmNumInList(unit, dNums))){
-        qty = dNums[0];
-        unit = dNums[1];
-      } else if(dNums.length === 1 && !llmNumInList(unit, dNums)){
-        unit = dNums[0];
-      }
-      if(!(qty > 0 && qty <= MAX_QTY && unit >= 0 && unit <= MAX_UNIT)) return false;
-      var date2 = aiParseDate(t);
-      aiPending = { type:"entry", qty:qty, unit:unit, date:date2, awaitDate:!date2 };
-      aiBubble("bot", aiPending.awaitDate ? aiDraftQuestion(aiPending) : aiDraftText(aiPending),
-        aiPending.awaitDate ? aiDateActions() : llmConfirmActions());
-      return true;
-    }
-    return false;
-  }
-  function llmAskFallback(text){
-    var b = llmBridge();
-    if(!b || !b.ask) return false;
-    if(llmState.busy){ return false; }
-    var tool = llmRouteTool(text);
-    llmState.busy = true;
-    llmReq++;
-    toast("Modelo local pensando…");
-    try{
-      b.ask(String(llmReq), text, llmSystemPrompt(tool), JSON.stringify([llmToolByName(tool)]));
-    }catch(err){
-      llmState.busy = false;
-      aiBubble("bot", "O modelo local não conseguiu iniciar. Tente de novo.");
-    }
-    return true;
-  }
-  window.onLLMStatus = function(payload){
-    try{ applyLLMStatus(JSON.parse(payload)); }catch(err){}
-  };
-  window.onLLMAsk = function(payload){
-    llmState.busy = false;
-    var res;
-    try{ res = JSON.parse(payload); }catch(err){ return; }
-    if(!res || !res.ok){
-      aiBubble("bot", "O modelo local não conseguiu responder agora. " + (res && res.error ? res.error : ""));
-      return;
-    }
-    var call = parseFunctionGemma(res.raw);
-    if(call && llmHandleAction(call, res.text || "")) return;
-    var rawTxt = res.raw ? String(res.raw).replace(/\s+/g, " ").slice(0, 140) : "";
-    aiBubble("bot", "O modelo local não conseguiu transformar isso em uma ação." + (rawTxt ? " O modelo respondeu: " + rawTxt : "") + " Tente informar o valor e o dia.");
-  };
-
-  function aiConfirmPending(){
-    if(!aiPending){ aiBubble("bot", "Não há nada para confirmar."); return; }
-    if(aiPending.awaitDate || !aiPending.date){
-      aiBubble("bot", aiDraftQuestion(aiPending), aiDateActions());
-      return;
-    }
-    var d = aiPending;
-    aiPending = null;
+  var aiUndoSnapshot = null;
+  function aiApplyDraft(d){
     var snapshot = JSON.stringify(state);
     try{
       if(d.type === "expense"){
@@ -3085,16 +2950,15 @@
         state.entries.push({ id: uid(), date: d.date, qty: d.qty, unit: d.unit, nota: "", pagoValor: 0 });
       }
     }catch(err){
-      state = JSON.parse(snapshot);
-      aiBubble("bot", "Não consegui lançar. Tente de novo.");
-      return;
+      try{ state = JSON.parse(snapshot); }catch(err2){}
+      return null;
     }
     if(!saveState()){
       try{ state = JSON.parse(snapshot); }catch(err){}
       render();
-      aiBubble("bot", "Não consegui salvar no aparelho. Nada foi lançado.");
-      return;
+      return null;
     }
+    aiUndoSnapshot = snapshot;
     if(d.type === "expense"){
       var dp = d.date.split("-");
       calSelected = d.date;
@@ -3103,11 +2967,102 @@
     render();
     if(d.type === "expense"){
       toast("Gasto lançado.");
-      aiBubble("bot", "Pronto! Gasto de " + money.format(d.value) + " em " + d.cat + " lançado em " + dateLabel(d.date) + ".");
-    }else{
-      toast("Diária lançada.");
-      aiBubble("bot", "Pronto! " + qtyText(d.qty) + " a " + money.format(d.unit) + " lançada em " + dateLabel(d.date) + ".");
+      return "Pronto! Gasto de " + money.format(d.value) + " em " + d.cat + " lançado em " + dateLabel(d.date) + ".";
     }
+    toast("Diária lançada.");
+    return "Pronto! " + qtyText(d.qty) + " a " + money.format(d.unit) + " lançada em " + dateLabel(d.date) + ".";
+  }
+  function aiUndoLast(){
+    if(!aiUndoSnapshot){ aiBubble("bot", "Não há nada para desfazer."); return; }
+    try{ state = JSON.parse(aiUndoSnapshot); }catch(err){ return; }
+    aiUndoSnapshot = null;
+    if(!saveState()){ render(); return; }
+    render();
+    aiBubble("bot", "Desfeito.");
+  }
+  function aiLaunchAdjust(date, patch, label){
+    var snapshot = JSON.stringify(state);
+    if(!state.adjusts) state.adjusts = {};
+    var cur = state.adjusts[date] || { extra:0, falta:false, note:"", rec:0 };
+    var nxt = { extra: cur.extra || 0, falta: !!cur.falta, note: cur.note || "", rec: salRecOf(cur) };
+    if(patch.extra != null) nxt.extra = round2(patch.extra);
+    if(patch.falta != null) nxt.falta = !!patch.falta;
+    if(patch.note != null) nxt.note = String(patch.note).slice(0, 80);
+    if(nxt.rec > nxt.extra) nxt.rec = nxt.extra;
+    state.adjusts[date] = nxt;
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      render();
+      return false;
+    }
+    aiUndoSnapshot = snapshot;
+    render();
+    aiBubble("bot", label, [{ act:"undo-ai", label:"Desfazer" }]);
+    return true;
+  }
+  function aiAutoLaunch(text){
+    var t = aiNormalize(text || "");
+    if(/\b(quanto|qual|quais|como|onde|por que|porque)\b/.test(t)) return false;
+    var nums = [];
+    try{ nums = aiNumbers(t) || []; }catch(err){}
+    if(/\bsalario\b/.test(t) && nums.length && !/\b(extra|extras|faltei|falta)\b/.test(t) && /\b(e|eh|de|fixo|passou|recebo)\b/.test(t)){
+      var sv = nums[0];
+      if(sv > 0 && sv <= MAX_UNIT){
+        var sd = aiParseDate(t) || todayISO();
+        var skey = sd.slice(0, 7);
+        var snapshot = JSON.stringify(state);
+        if(!state.salaryBase) state.salaryBase = {};
+        state.salaryBase[skey] = round2(sv);
+        if(saveState()){
+          aiUndoSnapshot = snapshot;
+          render();
+          aiBubble("bot", "Salário fixo de " + MONTHS[Number(skey.slice(5, 7)) - 1].toLowerCase() + " de " + skey.slice(0, 4) + " atualizado para " + money.format(sv) + ".", [{ act:"undo-ai", label:"Desfazer" }]);
+          return true;
+        }
+        try{ state = JSON.parse(snapshot); }catch(err){}
+        render();
+        return false;
+      }
+    }
+    if(/\bfaltei\b/.test(t)){
+      var fd = aiParseDate(t) || todayISO();
+      return aiLaunchAdjust(fd, { falta:true }, "Falta lançada em " + dateLabel(fd) + " (desconta a diária).");
+    }
+    if(/\b(extra|extras)\b/.test(t) && nums.length){
+      var ev = nums[0];
+      if(ev > 0 && ev <= MAX_UNIT){
+        var ed = aiParseDate(t) || todayISO();
+        var curE = state.adjusts && state.adjusts[ed] ? Number(state.adjusts[ed].extra) || 0 : 0;
+        if(curE + ev > MAX_UNIT) return false;
+        return aiLaunchAdjust(ed, { extra: round2(curE + ev) }, "Extra de " + money.format(ev) + " lançado em " + dateLabel(ed) + ".");
+      }
+      return false;
+    }
+    var d = aiDraft(t);
+    if(d && !d.awaitDate && d.date){
+      var msg = aiApplyDraft(d);
+      if(msg){
+        aiBubble("bot", msg, [{ act:"undo-ai", label:"Desfazer" }]);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function aiConfirmPending(){
+    if(!aiPending){ aiBubble("bot", "Não há nada para confirmar."); return; }
+    if(aiPending.awaitDate || !aiPending.date){
+      aiBubble("bot", aiDraftQuestion(aiPending), aiDateActions());
+      return;
+    }
+    var d = aiPending;
+    aiPending = null;
+    var msg = aiApplyDraft(d);
+    if(!msg){
+      aiBubble("bot", "Não consegui lançar. Tente de novo.");
+      return;
+    }
+    aiBubble("bot", msg);
   }
 
   function updatePreview(){
@@ -3411,6 +3366,22 @@
     if(ev.target === $("#payModal")) closePay();
   });
 
+  var btnUndoEl = document.getElementById("btnUndo");
+  if(btnUndoEl) btnUndoEl.addEventListener("click", undoAction);
+  var btnRedoEl = document.getElementById("btnRedo");
+  if(btnRedoEl) btnRedoEl.addEventListener("click", redoAction);
+  syncHistButtons();
+  ["diarias","salario","hibrido"].forEach(function(m){
+    var b = document.getElementById(m === "diarias" ? "imDiarias" : m === "salario" ? "imSalario" : "imHibrido");
+    if(b) b.addEventListener("click", function(){
+      prefs.incomeMode = m;
+      savePrefs();
+      syncIncomeSeg();
+      var ic = $("#cfgIncome");
+      if(ic) ic.value = m;
+      render();
+    });
+  });
   $("#btnTheme").addEventListener("click", function(){
     theme.mode = isDark() ? "light" : "dark";
     saveTheme();
@@ -3474,6 +3445,14 @@
     renderQuickChips();
     renderCalDetail();
     toast("Valores padrão restaurados.");
+  });
+  var cfgIncomeEl = document.getElementById("cfgIncome");
+  if(cfgIncomeEl) cfgIncomeEl.addEventListener("change", function(){
+    var v = cfgIncomeEl.value;
+    prefs.incomeMode = (v === "diarias" || v === "salario" || v === "hibrido") ? v : "hibrido";
+    savePrefs();
+    syncIncomeSeg();
+    render();
   });
   $("#cfgOrder").addEventListener("change", function(){
     prefs.order = $("#cfgOrder").value === "asc" ? "asc" : "desc";
@@ -3551,6 +3530,8 @@
       aiSetPendingDate(aiIsoDate(aiAddDays(new Date(), -2)));
     }else if(act === "confirm-ai"){
       aiConfirmPending();
+    }else if(act === "undo-ai"){
+      aiUndoLast();
     }else if(act === "cancel-ai"){
       aiPending = null;
       aiBubble("bot", "Cancelado. Nada foi lançado.");
@@ -3766,7 +3747,7 @@
       if(ht) ht.textContent = "Configurações";
       if(hs) hs.textContent = "Aparência, valores e backup";
     }else{
-      if(ht) ht.textContent = currentArea === "diarias" ? "Minhas diárias" : currentArea === "salario" ? "Meu salário" : currentArea === "geral" ? "Geral" : "Meus gastos";
+      if(ht) ht.textContent = currentArea === "diarias" ? "Diárias" : currentArea === "salario" ? "Salário" : currentArea === "geral" ? "Geral" : "Gastos";
       if(hs) hs.textContent = currentArea === "diarias" ? "Conte os dias e veja quanto tem a receber" : currentArea === "salario" ? "Salário fixo, extras e faltas do mês" : currentArea === "geral" ? "A receber, salário e gastos — sua conta do mês" : "Controle o que sai, por categoria";
     }
     if(tab === "graf") renderGrafico();
@@ -3787,6 +3768,12 @@
   $("#areaGastos").addEventListener("click", function(){ if(lastTab.gastos === "graf") grafSubtab = "gastos"; activateTab(lastTab.gastos); });
   $("#areaSalario").addEventListener("click", function(){ if(lastTab.salario === "graf") grafSubtab = "salario"; activateTab(lastTab.salario); });
   $("#areaGeral").addEventListener("click", function(){ if(lastTab.geral === "graf") grafSubtab = "geral"; activateTab(lastTab.geral); });
+  document.querySelectorAll("[data-sumgo]").forEach(function(b){
+    b.addEventListener("click", function(){
+      grafSubtab = b.dataset.sumgo;
+      renderGrafico();
+    });
+  });
   ["diarias","salario","gastos","geral"].forEach(function(k){
     var b = document.getElementById("grafTab-" + k);
     if(b) b.addEventListener("click", function(){
@@ -4228,20 +4215,9 @@
     }
   });
 
-  try{ llmState.enabled = localStorage.getItem(LLM_PREF) === "1"; }catch(err){}
-  var llmDownloadBtn = document.getElementById("llmDownload");
-  if(llmDownloadBtn) llmDownloadBtn.addEventListener("click", llmDownloadModel);
-  var llmDeleteBtn = document.getElementById("llmDelete");
-  if(llmDeleteBtn) llmDeleteBtn.addEventListener("click", llmDeleteModel);
-  var llmUseBox = document.getElementById("llmUse");
-  if(llmUseBox) llmUseBox.addEventListener("change", function(){
-    llmState.enabled = !!llmUseBox.checked;
-    try{ localStorage.setItem(LLM_PREF, llmState.enabled ? "1" : "0"); }catch(err){}
-  });
   var salBaseEl = document.getElementById("salBase");
   if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
   resetSalForm();
-  llmRefresh();
   applyTheme();
   $("#fDate").value = todayISO();
   $("#fUnit").value = numToInput(weekdayValueFor(todayISO()));
