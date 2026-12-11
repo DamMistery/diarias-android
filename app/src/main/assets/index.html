@@ -569,11 +569,7 @@
       <label for="salBase">Salário fixo deste mês (R$)</label>
       <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
     </fieldset>
-    <p class="hint" id="salBaseRecText" style="margin-top:8px"></p>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button type="button" class="tool-btn" id="btnSalBaseRec">+ Receb salário</button>
-      <button type="button" class="btn-ghost" id="btnSalBaseReopen" style="display:none">Reabrir salário</button>
-    </div>
+    <p class="hint">O recebimento do salário fixo fica na lista do mês, junto das diárias (Pendente/Pago).</p>
     <p class="hint">O salário fixo é do mês do título acima. Extras e faltas são por dia, no ajuste abaixo.</p>
     <h2 id="salFormTitle" style="margin-top:12px">Novo ajuste</h2>
     <form id="salForm" autocomplete="off">
@@ -897,7 +893,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.3</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.3.1</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1552,8 +1548,19 @@
     if(activeFilter === "pendente") adjList = adjList.filter(function(x){ return salPendOf(x.adj) > 0.004; });
     if(activeFilter === "pago") adjList = adjList.filter(function(x){ return salIsPaid(x.adj); });
 
+    var salaryKeys = [];
+    if((prefs.incomeMode || "hibrido") !== "diarias"){
+      Object.keys(state.salaryBase || {}).forEach(function(k){
+        var sm0 = salaryMonth(k);
+        if(!(sm0.base > 0)) return;
+        if(activeFilter === "pendente" && !(sm0.basePend > 0.004)) return;
+        if(activeFilter === "pago" && !(sm0.baseRec >= sm0.base - 0.004)) return;
+        salaryKeys.push(k);
+      });
+    }
+
     var wrap = $("#lista");
-    if(!list.length && !adjList.length){
+    if(!list.length && !adjList.length && !salaryKeys.length){
       wrap.innerHTML = '<div class="empty">' + (
         state.entries.length || Object.keys(state.adjusts || {}).length
           ? "Nada neste filtro."
@@ -1580,6 +1587,12 @@
         byKey[k].total = round2(byKey[k].total + (x.adj.extra || 0) - (x.adj.falta ? faltaDiscount(x.date) : 0));
         byKey[k].pend = round2(byKey[k].pend + salPendOf(x.adj));
       }
+    });
+    salaryKeys.forEach(function(k){
+      var sm = salaryMonth(k);
+      if(!byKey[k]){ byKey[k] = { key:k, items:[], adjs:[], total:0, pend:0 }; groups.push(byKey[k]); }
+      byKey[k].total = round2(byKey[k].total + sm.base);
+      byKey[k].pend = round2(byKey[k].pend + sm.basePend);
     });
     groups.sort(function(a, b){ return (a.key < b.key ? -1 : 1) * dir; });
 
@@ -1619,6 +1632,22 @@
             '<button class="link danger" data-act="del" data-id="' + esc(e.id) + '">Excluir</button>' +
           '</div></div>';
       });
+      if(!collapsed && (prefs.incomeMode || "hibrido") !== "diarias" && salaryKeys.indexOf(g.key) >= 0){
+        var smR = salaryMonth(g.key);
+        var chipR = '<span class="chip ' + (smR.basePend <= 0.004 ? "pago" : smR.baseRec > 0.004 ? "parcial" : "pendente") + '">' +
+          (smR.basePend <= 0.004 ? "Pago" : smR.baseRec > 0.004 ? "Parcial" : "Pendente") + '</span>';
+        var payLineR = "";
+        if(smR.baseRec > 0.004) payLineR = '<div class="entry-pay' + (smR.basePend <= 0.004 ? "" : " partial") + '">Recebido ' + money.format(smR.baseRec) + (smR.basePend > 0.004 ? " • falta " + money.format(smR.basePend) : "") + '</div>';
+        html += '<div class="entry salfixo-item">' +
+          '<div class="entry-head"><span class="entry-date">Salário fixo</span>' +
+          '<span class="entry-valor">' + money.format(smR.base) + '</span></div>' +
+          '<div class="entry-meta">' + esc(MONTHS[Number(g.key.slice(5, 7)) - 1] + "/" + g.key.slice(2, 4)) + '</div>' +
+          payLineR +
+          '<div class="entry-foot">' + chipR + '<span class="spacer"></span>' +
+          (smR.basePend > 0.004 ? '<button class="link pay" data-sbact="pay" data-sbkey="' + esc(g.key) + '">+ Receb</button>' : "") +
+          (smR.basePend <= 0.004 && smR.baseRec > 0.004 ? '<button class="link" data-sbact="reopen" data-sbkey="' + esc(g.key) + '">Reabrir</button>' : "") +
+          '</div></div>';
+      }
       if(!collapsed) (g.adjs || []).forEach(function(x){
         var a = x.adj;
         var rec = salRecOf(a), pend = salPendOf(a), paidSal = salIsPaid(a);
@@ -3198,8 +3227,8 @@
     h.style.color = "";
     h.textContent = msg;
   }
-  function openPaySalBase(){
-    var key = salMonthKey();
+  function openPaySalBase(keyIn){
+    var key = keyIn || salMonthKey();
     var sm = salaryMonth(key);
     if(!(sm.basePend > 0.004)) return;
     paySalDate = null;
@@ -3207,7 +3236,7 @@
     payingId = "salbase";
     var sub = document.getElementById("paySub");
     if(sub) sub.textContent = "O valor entra como salário fixo recebido neste mês.";
-    $("#payInfo").textContent = "Salário fixo de " + monthTitle(salCursor).toLowerCase() + ": " + money.format(sm.base) + " · falta receber " + money.format(sm.basePend) + ".";
+    $("#payInfo").textContent = "Salário fixo de " + MONTHS[Number(key.slice(5, 7)) - 1].toLowerCase() + " de " + key.slice(0, 4) + ": " + money.format(sm.base) + " · falta receber " + money.format(sm.basePend) + ".";
     $("#payInput").value = "";
     $("#payHint").textContent = "";
     $("#payAll").textContent = "Receber tudo (" + money.format(sm.basePend) + ")";
@@ -3450,6 +3479,23 @@
   $("#lista").addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-sact]");
     if(b) handleSalAction(b.dataset.sact, b.dataset.sdate);
+  });
+  $("#lista").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-sbact]");
+    if(!b) return;
+    if(b.dataset.sbact === "pay"){ openPaySalBase(b.dataset.sbkey); return; }
+    if(b.dataset.sbact === "reopen"){
+      var k2 = b.dataset.sbkey;
+      if(!(salaryMonth(k2).baseRec > 0.004)) return;
+      if(!askConfirm("Marcar o salário fixo deste mês como não recebido?")) return;
+      var snap2 = JSON.stringify(state);
+      if(!state.salaryRec) state.salaryRec = {};
+      state.salaryRec[k2] = 0;
+      if(!saveState()){
+        try{ state = JSON.parse(snap2); }catch(err){}
+      }
+      render();
+    }
   });
   $("#lista").addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-mtoggle]");
@@ -4342,21 +4388,6 @@
   setRegMode("diaria");
   var salBaseEl = document.getElementById("salBase");
   if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
-  var btnSalBaseRecEl = document.getElementById("btnSalBaseRec");
-  if(btnSalBaseRecEl) btnSalBaseRecEl.addEventListener("click", function(){ openPaySalBase(); });
-  var btnSalBaseReopenEl = document.getElementById("btnSalBaseReopen");
-  if(btnSalBaseReopenEl) btnSalBaseReopenEl.addEventListener("click", function(){
-    var key = salMonthKey();
-    if(!(salaryMonth(key).baseRec > 0.004)) return;
-    if(!askConfirm("Marcar o salário fixo de " + monthTitle(salCursor).toLowerCase() + " como não recebido?")) return;
-    var snap = JSON.stringify(state);
-    if(!state.salaryRec) state.salaryRec = {};
-    state.salaryRec[key] = 0;
-    if(!saveState()){
-      try{ state = JSON.parse(snap); }catch(err){}
-    }
-    render();
-  });
   resetSalForm();
   applyTheme();
   $("#fDate").value = todayISO();
