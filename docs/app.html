@@ -452,6 +452,8 @@
   .fin-subtotal{font-weight:800}
   .fin-subtotal .vl{font-weight:800}
   .chip-btn{cursor:pointer;font-family:inherit}
+  .total-card{margin-bottom:0;border-radius:24px 24px 0 0}
+  .merged-next{margin-top:0;border-radius:0 0 24px 24px;border-top:0}
 </style>
 </head>
 <body>
@@ -499,12 +501,6 @@
         <div class="hero-gastos-val" id="totGastos">R$ 0,00</div>
       </div>
     </div>
-    <div class="sub sub-stack">
-      <span>Recebido: <b id="totPaid">R$ 0,00</b></span>
-      <span>Total: <b id="totAll">R$ 0,00</b></span>
-      <span>Sobrou no mês: <b id="totSobrouMes">R$ 0,00</b></span>
-      <span style="opacity:.78;font-size:11px">só o que falta receber/pagar (inclui resto de parcial)</span>
-    </div>
     <div style="margin-top:12px">
       <div style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.75);margin-bottom:6px">Minha renda</div>
       <div class="income-seg" id="incomeSeg" role="tablist" aria-label="Como calculo minha renda">
@@ -516,7 +512,7 @@
     <button type="button" class="btn-recebi" id="btnRecebi">Recebi um valor</button>
   </section>
 
-<section class="card">
+<section class="card merged-next">
     <div class="gas-month">
       <button type="button" class="icon-btn mini" id="salPrev" aria-label="Mês anterior">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -532,10 +528,6 @@
       <span>Extras: <b id="salExtraTot">R$ 0,00</b></span>
       <span>Faltas: <b id="salFaltaTot">R$ 0,00</b></span>
       <span>A receber: <b id="salPendTot">R$ 0,00</b></span>
-    </div>
-    <div class="area-seg" id="regSeg" role="tablist" aria-label="Tipo de lançamento" style="margin:12px 0 4px">
-      <button type="button" id="regTipoDiaria" class="active" aria-selected="true">Diária</button>
-      <button type="button" id="regTipoSalario" aria-selected="false">Salário</button>
     </div>
     <div id="regPanelDiaria">
     <h2 id="formTitle" style="margin-top:10px">Nova diária</h2>
@@ -560,7 +552,8 @@
         <input type="text" id="fPaid" inputmode="decimal" placeholder="0,00" autocomplete="off">
       </fieldset>
       <p class="hint" id="paidHint">Para somar um novo recebimento sem apagar o que já entrou, use “+ Receb” na lista.</p>
-      <div id="regPanelSalario" style="display:none">
+      <div id="regPanelSalario">
+    <h2 style="margin-top:16px">Salário</h2>
       <fieldset class="mt">
         <label for="salBase">Salário fixo deste mês (R$)</label>
         <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
@@ -688,7 +681,7 @@
   </section><!-- fecha mainGrafico -->
 
   <section id="mainGas" style="display:none">
-  <section class="card">
+  <section class="card merged-next">
     <div class="gas-month">
       <button type="button" class="icon-btn mini" id="gPrev" aria-label="Mês anterior">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -752,7 +745,7 @@
 
 
   <section id="mainGeral" style="display:none">
-  <section class="card">
+  <section class="card merged-next">
     <div class="gas-month">
       <button type="button" class="icon-btn mini" id="geralPrev" aria-label="Mês anterior">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
@@ -891,7 +884,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.4.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.4.2</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1511,14 +1504,10 @@
       });
     }
     $("#totPend").textContent = money.format(pend);
-    $("#totPaid").textContent = money.format(paid);
-    $("#totAll").textContent = money.format(pend + paid);
     var gTot = 0;
     state.expenses.forEach(function(e){ if(!e.pago) gTot += e.value; });
     var tgEl = document.getElementById("totGastos");
     if(tgEl) tgEl.textContent = money.format(round2(gTot));
-    var tsEl = document.getElementById("totSobrouMes");
-    if(tsEl) tsEl.textContent = money.format(finMonth(todayISO().slice(0, 7)).saldo);
 
     var dir = prefs.order === "asc" ? 1 : -1;
     var list = state.entries.slice().sort(function(a,b){
@@ -1908,22 +1897,10 @@
   var regType = "diaria";
   function setRegType(m){
     regType = m;
-    var isD = m !== "salario";
-    var show = function(id, on){ var el = document.getElementById(id); if(el) el.style.display = on ? "" : "none"; };
-    show("fQtyWrap", isD);
-    show("fUnitWrap", isD);
-    show("fPaidWrap", isD);
-    show("paidHint", isD);
-    show("previewWrap", isD);
-    show("regPanelSalario", !isD);
-    [["regTipoDiaria","diaria"],["regTipoSalario","salario"]].forEach(function(pr){
-      var b = document.getElementById(pr[0]);
-      if(b){ b.classList.toggle("active", m === pr[1]); b.setAttribute("aria-selected", m === pr[1] ? "true" : "false"); }
-    });
     var sb = document.getElementById("btnSubmit");
-    if(sb && !editingId && !salEditingDate) sb.textContent = isD ? "Adicionar diária" : "Salvar salário e ajuste";
+    if(sb && !editingId && !salEditingDate) sb.textContent = m === "salario" ? "Salvar salário e ajuste" : "Adicionar diária";
     var ft = document.getElementById("formTitle");
-    if(ft && !editingId && !salEditingDate) ft.textContent = isD ? "Nova diária" : "Salário do mês";
+    if(ft && !editingId && !salEditingDate) ft.textContent = m === "salario" ? "Nova diária e salário" : "Nova diária";
   }
   function setRegMode(m){ setRegType(m); }
   var salEditingRec = 0;
@@ -4507,10 +4484,16 @@
     }
   });
 
-  [["regTipoDiaria","diaria"],["regTipoSalario","salario"]].forEach(function(pr){
-    var b = document.getElementById(pr[0]);
-    if(b) b.addEventListener("click", function(){ setRegType(pr[1]); });
+  ["fQty","fUnit","fPaid"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.addEventListener("input", function(){ if(regType !== "diaria") setRegType("diaria"); });
   });
+  ["salBase","salDate","exValor","exPago"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.addEventListener("input", function(){ if(regType !== "salario") setRegType("salario"); });
+  });
+  var salFaltaEl = document.getElementById("salFalta");
+  if(salFaltaEl) salFaltaEl.addEventListener("change", function(){ if(regType !== "salario") setRegType("salario"); });
   setRegType("diaria");
   var salBaseEl = document.getElementById("salBase");
   if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
