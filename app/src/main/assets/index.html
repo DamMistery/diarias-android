@@ -528,20 +528,12 @@
       <span>Faltas: <b id="salFaltaTot">R$ 0,00</b></span>
       <span>A receber: <b id="salPendTot">R$ 0,00</b></span>
     </div>
-    <fieldset class="mt">
-      <label for="salBase">Salário fixo deste mês (R$)</label>
-      <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
-    </fieldset>
-    <p class="hint" id="salBaseRecText" style="margin-top:8px"></p>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button type="button" class="tool-btn" id="btnSalBaseRec">+ Receb salário</button>
-      <button type="button" class="btn-ghost" id="btnSalBaseReopen" style="display:none">Reabrir salário</button>
+    <div class="area-seg" id="regSeg" role="tablist" aria-label="Registrar" style="margin:12px 0 4px">
+      <button type="button" id="regDiarias" class="active" aria-selected="true">Diária</button>
+      <button type="button" id="regSalario" aria-selected="false">Ajuste de salário</button>
     </div>
-    <p class="hint">O salário fixo é do mês do título acima. Extras e faltas são por dia, no formulário de ajuste mais abaixo.</p>
-  </section>
-
-  <section class="card">
-    <h2 id="formTitle">Nova diária</h2>
+    <div id="regPanelDiaria">
+    <h2 id="formTitle" style="margin-top:10px">Nova diária</h2>
     <form id="form" autocomplete="off">
       <div class="grid">
         <fieldset>
@@ -571,10 +563,19 @@
       <button type="submit" class="btn-primary" id="btnSubmit">Adicionar diária</button>
       <button type="button" class="btn-ghost" id="btnCancel">Cancelar edição</button>
     </form>
-  </section>
-
-<section class="card">
-    <h2 id="salFormTitle">Novo ajuste</h2>
+    </div>
+    <div id="regPanelSalario" style="display:none">
+    <fieldset class="mt">
+      <label for="salBase">Salário fixo deste mês (R$)</label>
+      <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
+    </fieldset>
+    <p class="hint" id="salBaseRecText" style="margin-top:8px"></p>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button type="button" class="tool-btn" id="btnSalBaseRec">+ Receb salário</button>
+      <button type="button" class="btn-ghost" id="btnSalBaseReopen" style="display:none">Reabrir salário</button>
+    </div>
+    <p class="hint">O salário fixo é do mês do título acima. Extras e faltas são por dia, no ajuste abaixo.</p>
+    <h2 id="salFormTitle" style="margin-top:12px">Novo ajuste</h2>
     <form id="salForm" autocomplete="off">
       <div class="grid">
         <fieldset>
@@ -896,7 +897,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.2.3</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.3</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1849,6 +1850,18 @@
   function renderSal(){
     renderSalSummary();
   }
+  var regMode = "diaria";
+  function setRegMode(m){
+    regMode = m;
+    var pd = document.getElementById("regPanelDiaria");
+    var ps = document.getElementById("regPanelSalario");
+    if(pd) pd.style.display = m === "salario" ? "none" : "";
+    if(ps) ps.style.display = m === "salario" ? "" : "none";
+    var b1 = document.getElementById("regDiarias");
+    var b2 = document.getElementById("regSalario");
+    if(b1){ b1.classList.toggle("active", m !== "salario"); b1.setAttribute("aria-selected", m !== "salario" ? "true" : "false"); }
+    if(b2){ b2.classList.toggle("active", m === "salario"); b2.setAttribute("aria-selected", m === "salario" ? "true" : "false"); }
+  }
   var salEditingRec = 0;
   function resetSalForm(){
     salEditingDate = null;
@@ -1887,6 +1900,7 @@
     if(sb) sb.textContent = "Salvar alterações";
     var cb = document.getElementById("salCancel");
     if(cb) cb.style.display = "";
+    setRegMode("salario");
     activateTab("dash");
     try{ var sf = document.getElementById("salForm"); if(sf && sf.scrollIntoView) sf.scrollIntoView(); }catch(err){}
     try{ if(eEl) eEl.focus(); }catch(err){}
@@ -3150,6 +3164,7 @@
     $("#fUnit").value = numToInput(e.unit);
     $("#fPaid").value = e.pagoValor > 0 ? numToInput(e.pagoValor) : "";
     $("#fNota").value = e.nota;
+    setRegMode("diaria");
     $("#formTitle").textContent = "Editar diária";
     $("#btnSubmit").textContent = "Salvar alterações";
     $("#btnCancel").classList.add("show");
@@ -4320,6 +4335,11 @@
     }
   });
 
+  var regDiariasEl = document.getElementById("regDiarias");
+  if(regDiariasEl) regDiariasEl.addEventListener("click", function(){ setRegMode("diaria"); });
+  var regSalarioEl = document.getElementById("regSalario");
+  if(regSalarioEl) regSalarioEl.addEventListener("click", function(){ setRegMode("salario"); });
+  setRegMode("diaria");
   var salBaseEl = document.getElementById("salBase");
   if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
   var btnSalBaseRecEl = document.getElementById("btnSalBaseRec");
