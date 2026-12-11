@@ -502,7 +502,7 @@
       <span>Recebido: <b id="totPaid">R$ 0,00</b></span>
       <span>Total: <b id="totAll">R$ 0,00</b></span>
       <span>Sobrou no mês: <b id="totSobrouMes">R$ 0,00</b></span>
-      <span style="opacity:.78;font-size:11px">valores dos meses ainda não quitados</span>
+      <span style="opacity:.78;font-size:11px">só o que falta receber/pagar (inclui resto de parcial)</span>
     </div>
     <div style="margin-top:12px">
       <div style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.75);margin-bottom:6px">Minha renda</div>
@@ -898,7 +898,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.3.2</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.3.3</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1490,52 +1490,36 @@
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
   }
 
-  function openMonthsSet(){
-    var mode = prefs.incomeMode || "hibrido";
-    var set = {};
-    if(mode !== "salario"){
-      state.entries.forEach(function(e){
-        if(remainingOf(e) > 0.004) set[e.date.slice(0, 7)] = true;
-      });
-    }
-    state.expenses.forEach(function(e){
-      if(!e.pago) set[e.date.slice(0, 7)] = true;
-    });
-    if(mode !== "diarias"){
-      Object.keys(state.salaryBase || {}).forEach(function(k){
-        if(salaryMonth(k).basePend > 0.004) set[k] = true;
-      });
-      Object.keys(state.adjusts || {}).forEach(function(d){
-        if(salPendOf(state.adjusts[d]) > 0.004) set[d.slice(0, 7)] = true;
-      });
-    }
-    return set;
-  }
   function render(){
     renderGas();
     renderSal();
     renderGeral();
     renderGrafico();
-    var openM = openMonthsSet();
     var pend = 0, paid = 0;
-    state.entries.forEach(function(e){
-      if(!openM[e.date.slice(0, 7)]) return;
-      paid += paidOf(e);
-      pend += remainingOf(e);
-    });
-    if((prefs.incomeMode || "hibrido") === "salario"){ paid = 0; pend = 0; }
-    if((prefs.incomeMode || "hibrido") !== "diarias"){
-      Object.keys(openM).forEach(function(k){
+    var modeH = prefs.incomeMode || "hibrido";
+    if(modeH !== "salario"){
+      state.entries.forEach(function(e){
+        var remH = remainingOf(e);
+        if(remH > 0.004){ paid += paidOf(e); pend += remH; }
+      });
+    }
+    if(modeH !== "diarias"){
+      var salKeysH = {};
+      Object.keys(state.salaryBase || {}).forEach(function(k){ salKeysH[k] = true; });
+      Object.keys(state.adjusts || {}).forEach(function(d){ salKeysH[d.slice(0, 7)] = true; });
+      Object.keys(salKeysH).forEach(function(k){
         var smH = salaryForMode(k);
-        paid += smH.netPaid;
-        pend += smH.extraPend + smH.basePend;
+        if(smH.basePend > 0.004 || smH.extraPend > 0.004){
+          paid += smH.netPaid;
+          pend += smH.extraPend + smH.basePend;
+        }
       });
     }
     $("#totPend").textContent = money.format(pend);
     $("#totPaid").textContent = money.format(paid);
     $("#totAll").textContent = money.format(pend + paid);
     var gTot = 0;
-    state.expenses.forEach(function(e){ if(openM[e.date.slice(0, 7)]) gTot += e.value; });
+    state.expenses.forEach(function(e){ if(!e.pago) gTot += e.value; });
     var tgEl = document.getElementById("totGastos");
     if(tgEl) tgEl.textContent = money.format(round2(gTot));
     var tsEl = document.getElementById("totSobrouMes");
