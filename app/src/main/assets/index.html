@@ -478,7 +478,7 @@
     <div class="area-seg" id="areaSeg" role="tablist" aria-label="Área do aplicativo">
       <button type="button" id="areaDiarias" data-area="diarias" class="active" aria-selected="true">Renda</button>
       <button type="button" id="areaGastos" data-area="gastos" aria-selected="false">Gastos</button>
-      <button type="button" id="areaGeral" data-area="geral" aria-selected="false">Geral</button>
+      <button type="button" id="areaGeral" data-area="geral" aria-selected="false">Resumo</button>
     </div>
   </nav>
 
@@ -498,6 +498,7 @@
       <span>Recebido: <b id="totPaid">R$ 0,00</b></span>
       <span>Total: <b id="totAll">R$ 0,00</b></span>
       <span>Sobrou no mês: <b id="totSobrouMes">R$ 0,00</b></span>
+      <span style="opacity:.78;font-size:11px">valores dos meses ainda não quitados</span>
     </div>
     <div style="margin-top:12px">
       <div style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.75);margin-bottom:6px">Minha renda</div>
@@ -648,7 +649,7 @@
   <div class="area-seg" id="grafSeg" role="tablist" aria-label="Tipo de gráfico" style="margin-bottom:12px">
     <button type="button" id="grafTab-diarias" data-gtab="diarias" class="active" aria-selected="true">Renda</button>
     <button type="button" id="grafTab-gastos" data-gtab="gastos" aria-selected="false">Gastos</button>
-    <button type="button" id="grafTab-geral" data-gtab="geral" aria-selected="false">Geral</button>
+    <button type="button" id="grafTab-geral" data-gtab="geral" aria-selected="false">Resumo</button>
   </div>
 
   <div id="grafBodyDiarias">
@@ -777,27 +778,17 @@
       <div class="fin-row"><span class="lb">Se receber tudo e pagar tudo<span class="sb">saldo projetado do mês</span></span><span class="vl" id="finProj">R$ 0,00</span></div>
     </div>
     <p class="hint">Entrou = diárias recebidas + salário e extras recebidos − faltas. Falta entrar = diárias a receber + extras a receber.</p>
+    <p class="hint" id="finFaltaNote"></p>
   </section>
 
   <section class="card">
-    <h2>De onde veio e para onde foi</h2>
-    <div id="finBreak"></div>
-  </section>
-
-  <section class="card">
-    <h2>O que falta receber</h2>
+    <h2>Pendências</h2>
+    <h3 class="cal-sel" style="margin:4px 0 4px">O que falta receber</h3>
     <div id="finReceber"></div>
-  </section>
-
-  <section class="card">
-    <h2>O que falta pagar</h2>
+    <h3 class="cal-sel" style="margin:14px 0 4px">O que falta pagar</h3>
     <div id="finPagar"></div>
   </section>
 
-  <section class="card">
-    <h2>Salário no mês</h2>
-    <div id="finSalario"></div>
-  </section>
   </section><!-- fecha mainGeral -->
 
   <section id="mainIA" style="display:none">
@@ -905,7 +896,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.2.1</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.2.2</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1497,27 +1488,49 @@
     toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
   }
 
+  function openMonthsSet(){
+    var mode = prefs.incomeMode || "hibrido";
+    var set = {};
+    if(mode !== "salario"){
+      state.entries.forEach(function(e){
+        if(remainingOf(e) > 0.004) set[e.date.slice(0, 7)] = true;
+      });
+    }
+    if(mode !== "diarias"){
+      Object.keys(state.salaryBase || {}).forEach(function(k){
+        if(salaryMonth(k).basePend > 0.004) set[k] = true;
+      });
+      Object.keys(state.adjusts || {}).forEach(function(d){
+        if(salPendOf(state.adjusts[d]) > 0.004) set[d.slice(0, 7)] = true;
+      });
+    }
+    return set;
+  }
   function render(){
     renderGas();
     renderSal();
     renderGeral();
     renderGrafico();
+    var openM = openMonthsSet();
     var pend = 0, paid = 0;
     state.entries.forEach(function(e){
+      if(!openM[e.date.slice(0, 7)]) return;
       paid += paidOf(e);
       pend += remainingOf(e);
     });
     if((prefs.incomeMode || "hibrido") === "salario"){ paid = 0; pend = 0; }
     if((prefs.incomeMode || "hibrido") !== "diarias"){
-      var salAllH = salaryAll();
-      paid += salAllH.netPaid;
-      pend += salAllH.extraPend + salAllH.basePend;
+      Object.keys(openM).forEach(function(k){
+        var smH = salaryForMode(k);
+        paid += smH.netPaid;
+        pend += smH.extraPend + smH.basePend;
+      });
     }
     $("#totPend").textContent = money.format(pend);
     $("#totPaid").textContent = money.format(paid);
     $("#totAll").textContent = money.format(pend + paid);
     var gTot = 0;
-    state.expenses.forEach(function(e){ gTot += e.value; });
+    state.expenses.forEach(function(e){ if(openM[e.date.slice(0, 7)]) gTot += e.value; });
     var tgEl = document.getElementById("totGastos");
     if(tgEl) tgEl.textContent = money.format(round2(gTot));
     var tsEl = document.getElementById("totSobrouMes");
@@ -1784,15 +1797,12 @@
         pag.innerHTML = hp;
       }
     }
-    var brk = document.getElementById("finBreak");
-    if(brk){
-      brk.innerHTML =
-        finRow("Diárias recebidas", "", f.dPaid, "fin-ok") +
-        finRow("Salário fixo recebido", f.sal.basePend > 0.004 ? "falta receber " + money.format(f.sal.basePend) + " de " + money.format(f.sal.base) : "", f.sal.baseRec, "fin-ok") +
-        finRow("Extras recebidos", "", f.sal.extraRec, "fin-ok") +
-        finRow("Faltas descontadas", "", -f.sal.falta, "fin-bad") +
-        finRow("Total que entrou", "", f.entrou, "") +
-        finRow("Gastos pagos", "", -f.saiu, "fin-bad");
+    var fnote = document.getElementById("finFaltaNote");
+    if(fnote){
+      var fdias2 = Object.keys(state.adjusts || {}).filter(function(d){ return d.slice(0, 7) === key && state.adjusts[d] && state.adjusts[d].falta; }).sort();
+      fnote.textContent = fdias2.length
+        ? "Faltas no mês: " + fdias2.map(function(d){ return dateLabel(d) + " −" + money.format(faltaDiscount(d)); }).join(" · ") + "."
+        : "Sem faltas neste mês.";
     }
     var salEl = document.getElementById("finSalario");
     if(salEl){
@@ -2702,7 +2712,7 @@
     if(!/\b(abre|abrir|ir|vai|leva|mostra|navega|volta)\b/.test(t)) return null;
     if(/\bcalendario\b/.test(t)) return { tab:"cal", date:aiParseDate(t), label:"calendário" };
     if(/\b(grafico|graficos|resumo)\b/.test(t)) return { tab:"graf", label:"gráfico" };
-    if(/\b(geral|visao geral|resumo geral|conta do mes)\b/.test(t)) return { tab:"geral", label:"Geral" };
+    if(/\b(geral|visao geral|resumo|conta do mes)\b/.test(t)) return { tab:"geral", label:"Resumo" };
     if(/\b(salario|salario fixo|meu pagamento)\b/.test(t)) return { tab:"dash", label:"Renda" };
     if(/\b(gastos?|despesas?)\b/.test(t)) return { tab:"gas", label:"Gastos" };
     if(/\b(config|configuracoes|ajustes|aparencia|tema)\b/.test(t)) return { tab:"config", label:"Configurações" };
@@ -3795,7 +3805,7 @@
     var gas = currentArea === "gastos";
     var ger = currentArea === "geral";
     var dl = $("#hotDashLabel"), gl = $("#hotGrafLabel"), cal = $("#tabCal"), gf = $("#tabGraf");
-    if(dl) dl.textContent = ger ? "Geral" : gas ? "Gastos" : "Dashboard";
+    if(dl) dl.textContent = ger ? "Resumo" : gas ? "Gastos" : "Dashboard";
     if(gl) gl.textContent = "Gráfico";
     if(cal) cal.hidden = gas || ger;
     if(gf) gf.hidden = false;
@@ -3842,7 +3852,7 @@
       if(ht) ht.textContent = "Configurações";
       if(hs) hs.textContent = "Aparência, valores e backup";
     }else{
-      if(ht) ht.textContent = currentArea === "diarias" ? "Renda" : currentArea === "geral" ? "Geral" : "Gastos";
+      if(ht) ht.textContent = currentArea === "diarias" ? "Renda" : currentArea === "geral" ? "Resumo" : "Gastos";
       if(hs) hs.textContent = currentArea === "diarias" ? "Seu salário e suas diárias, numa conta só" : currentArea === "geral" ? "A receber, salário e gastos — sua conta do mês" : "Controle o que sai, por categoria";
     }
     if(tab === "graf") renderGrafico();
