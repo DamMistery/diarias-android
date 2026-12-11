@@ -535,8 +535,7 @@
     </div>
     <div class="area-seg" id="regSeg" role="tablist" aria-label="Tipo de lançamento" style="margin:12px 0 4px">
       <button type="button" id="regTipoDiaria" class="active" aria-selected="true">Diária</button>
-      <button type="button" id="regTipoExtra" aria-selected="false">Extra</button>
-      <button type="button" id="regTipoFalta" aria-selected="false">Falta</button>
+      <button type="button" id="regTipoSalario" aria-selected="false">Salário</button>
     </div>
     <div id="regPanelDiaria">
     <h2 id="formTitle" style="margin-top:10px">Nova diária</h2>
@@ -561,14 +560,25 @@
         <input type="text" id="fPaid" inputmode="decimal" placeholder="0,00" autocomplete="off">
       </fieldset>
       <p class="hint" id="paidHint">Para somar um novo recebimento sem apagar o que já entrou, use “+ Receb” na lista.</p>
-      <fieldset class="mt" id="exWrap" style="display:none">
+      <div id="regPanelSalario" style="display:none">
+      <fieldset class="mt">
+        <label for="salBase">Salário fixo deste mês (R$)</label>
+        <input type="text" id="salBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
+      </fieldset>
+      <fieldset class="mt">
+        <label for="salDate">Data do extra/falta</label>
+        <input type="date" id="salDate">
+      </fieldset>
+      <fieldset class="mt">
         <label for="exValor">Valor do extra (R$)</label>
         <input type="text" id="exValor" inputmode="decimal" placeholder="Ex.: 50,00" autocomplete="off">
       </fieldset>
-      <fieldset class="mt" id="exPagoWrap" style="display:none">
-        <label for="exPago">Já recebido (R$)</label>
+      <fieldset class="mt">
+        <label for="exPago">Já recebido do extra (R$)</label>
         <input type="text" id="exPago" inputmode="decimal" placeholder="0,00" autocomplete="off">
       </fieldset>
+      <label class="sal-check"><input type="checkbox" id="salFalta"> Faltei neste dia (desconta a diária)</label>
+      </div>
       <fieldset class="mt">
         <label for="fNota">Obra / observação (opcional)</label>
         <input type="text" id="fNota" maxlength="80" placeholder="Ex.: Obra Centro">
@@ -865,10 +875,6 @@
     <div class="wd-row"><label for="cfgConfirm">Confirmar exclusão</label>
       <select id="cfgConfirm"><option value="1">Sim</option><option value="0">Não</option></select>
     </div>
-    <div class="wd-row"><label for="cfgSalBase">Salário fixo do mês atual (R$)</label>
-      <input type="text" id="cfgSalBase" inputmode="decimal" placeholder="Ex.: 2500,00" autocomplete="off">
-    </div>
-    <p class="hint">O salário fixo aparece como item na lista do mês (Pendente/Pago). Extras e faltas são lançados no formulário, como diárias.</p>
     <div class="wd-row"><label for="cfgIncome">Como calculo minha renda</label>
       <select id="cfgIncome"><option value="diarias">Só diárias</option><option value="salario">Só salário</option><option value="hibrido" selected>Diárias + salário (híbrido)</option></select>
     </div>
@@ -885,7 +891,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.4</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.4.1</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -1711,12 +1717,12 @@
   }
   function saveSalaryBase(){
     if(!state.salaryBase) state.salaryBase = {};
-    var el = document.getElementById("cfgSalBase");
+    var el = document.getElementById("salBase");
     if(!el) return;
     var v = parseNum(el.value);
     if(!isFinite(v) || v < 0) v = 0;
     v = round2(Math.min(v, MAX_UNIT));
-    var key = todayISO().slice(0, 7);
+    var key = salMonthKey();
     if(v > 0) state.salaryBase[key] = v; else delete state.salaryBase[key];
     if(saveState()) render();
   }
@@ -1869,7 +1875,14 @@
     var t = document.getElementById("salTitle");
     if(t) t.textContent = monthTitle(salCursor);
     var net = document.getElementById("salNet");
-    if(net) net.textContent = money.format(sm.net);
+    if(net){
+      var modeM = prefs.incomeMode || "hibrido";
+      var dTotM = 0;
+      if(modeM !== "salario"){
+        state.entries.forEach(function(e){ if(e.date.slice(0, 7) === key) dTotM += totalOf(e); });
+      }
+      net.textContent = money.format(round2(dTotM + (modeM === "diarias" ? 0 : sm.net)));
+    }
     var b = document.getElementById("salBaseTot");
     if(b) b.textContent = money.format(sm.base);
     var ex = document.getElementById("salExtraTot");
@@ -1895,25 +1908,24 @@
   var regType = "diaria";
   function setRegType(m){
     regType = m;
-    var isD = m === "diaria", isE = m === "extra";
+    var isD = m !== "salario";
     var show = function(id, on){ var el = document.getElementById(id); if(el) el.style.display = on ? "" : "none"; };
     show("fQtyWrap", isD);
     show("fUnitWrap", isD);
     show("fPaidWrap", isD);
     show("paidHint", isD);
     show("previewWrap", isD);
-    show("exWrap", isE);
-    show("exPagoWrap", isE);
-    [["regTipoDiaria","diaria"],["regTipoExtra","extra"],["regTipoFalta","falta"]].forEach(function(pr){
+    show("regPanelSalario", !isD);
+    [["regTipoDiaria","diaria"],["regTipoSalario","salario"]].forEach(function(pr){
       var b = document.getElementById(pr[0]);
       if(b){ b.classList.toggle("active", m === pr[1]); b.setAttribute("aria-selected", m === pr[1] ? "true" : "false"); }
     });
     var sb = document.getElementById("btnSubmit");
-    if(sb && !editingId && !salEditingDate) sb.textContent = isD ? "Adicionar diária" : isE ? "Lançar extra" : "Marcar falta";
+    if(sb && !editingId && !salEditingDate) sb.textContent = isD ? "Adicionar diária" : "Salvar salário e ajuste";
     var ft = document.getElementById("formTitle");
-    if(ft && !editingId && !salEditingDate) ft.textContent = isD ? "Nova diária" : isE ? "Novo extra" : "Marcar falta";
+    if(ft && !editingId && !salEditingDate) ft.textContent = isD ? "Nova diária" : "Salário do mês";
   }
-  function setRegMode(m){ setRegType(m === "salario" ? "extra" : m); }
+  function setRegMode(m){ setRegType(m); }
   var salEditingRec = 0;
   function resetSalForm(){
     salEditingDate = null;
@@ -1922,6 +1934,10 @@
     if(ex) ex.value = "";
     var ep = document.getElementById("exPago");
     if(ep) ep.value = "";
+    var sd = document.getElementById("salDate");
+    if(sd) sd.value = todayISO();
+    var sf = document.getElementById("salFalta");
+    if(sf) sf.checked = false;
     setRegType("diaria");
     if(typeof resetForm === "function") resetForm();
   }
@@ -1930,13 +1946,15 @@
     if(!a) return;
     salEditingDate = date;
     salEditingRec = salRecOf(a);
-    setRegType(a.falta && !(a.extra > 0) ? "falta" : "extra");
-    var dEl = document.getElementById("fDate");
+    setRegType("salario");
+    var dEl = document.getElementById("salDate");
     if(dEl) dEl.value = date;
     var eEl = document.getElementById("exValor");
     if(eEl) eEl.value = a.extra > 0 ? numToInput(a.extra) : "";
     var ep = document.getElementById("exPago");
     if(ep) ep.value = salRecOf(a) > 0 ? numToInput(salRecOf(a)) : "";
+    var sf2 = document.getElementById("salFalta");
+    if(sf2) sf2.checked = !!a.falta;
     var nEl = document.getElementById("fNota");
     if(nEl) nEl.value = a.note || "";
     var tt = document.getElementById("formTitle");
@@ -3423,44 +3441,62 @@
     return true;
   }
 
-  function submitRegAdjust(){
-    var date = String($("#fDate").value || "").slice(0, 10);
-    if(!validDateStr(date)){ alert("Data inválida. Use uma data entre 01/01/2000 e 31/12/2100."); return; }
+  function submitRegSalario(){
+    var date = String($("#salDate").value || "").slice(0, 10);
+    var baseRaw = String($("#salBase").value || "").trim();
+    var exRaw = String($("#exValor").value || "").trim();
+    var faltaOne = !!$("#salFalta").checked;
     var nota = String($("#fNota").value || "").trim().slice(0, 80);
-    if(!state.adjusts) state.adjusts = {};
     var wasEdit = !!salEditingDate;
-    var cur0 = state.adjusts[date] || { extra:0, falta:false, note:"", rec:0 };
-    var nxt = { extra: cur0.extra || 0, falta: !!cur0.falta, note: nota || cur0.note || "", rec: salRecOf(cur0) };
-    if(regType === "extra"){
-      var v = parseNum($("#exValor").value);
-      if(!(v > 0) || v > MAX_UNIT){ alert("Informe o valor do extra (máximo de R$ 100.000,00)."); return; }
+    var extraV = 0, recIn = 0;
+    if(exRaw){
+      extraV = parseNum(exRaw);
+      if(!(extraV > 0) || extraV > MAX_UNIT){ alert("Informe o valor do extra (máximo de R$ 100.000,00)."); return; }
       var recRaw = $("#exPago").value.trim();
-      var recIn = recRaw ? parseNum(recRaw) : 0;
+      recIn = recRaw ? parseNum(recRaw) : 0;
       if(!isFinite(recIn) || recIn < 0){ alert("Valor recebido inválido."); return; }
-      if(recIn > v + 0.004){ alert("O já recebido (" + money.format(round2(recIn)) + ") é maior que o extra (" + money.format(round2(v)) + ")."); return; }
-      nxt.extra = round2(v);
-      nxt.rec = round2(recIn);
-    }else{
-      nxt.falta = true;
+      if(recIn > extraV + 0.004){ alert("O já recebido (" + money.format(round2(recIn)) + ") é maior que o extra (" + money.format(round2(extraV)) + ")."); return; }
     }
+    if(!wasEdit && !baseRaw && !exRaw && !faltaOne && !nota){
+      alert("Preencha o salário fixo, um extra, marque falta ou escreva uma observação.");
+      return;
+    }
+    if(!validDateStr(date)){ alert("Data inválida. Use uma data entre 01/01/2000 e 31/12/2100."); return; }
     var snapshot = JSON.stringify(state);
-    if(wasEdit && salEditingDate !== date) delete state.adjusts[salEditingDate];
-    if(!(nxt.extra > 0) && !nxt.falta && !nxt.note){ delete state.adjusts[date]; }
-    else state.adjusts[date] = nxt;
+    if(!state.adjusts) state.adjusts = {};
+    if(!state.salaryBase) state.salaryBase = {};
+    if(baseRaw){
+      var bv = parseNum(baseRaw);
+      if(!isFinite(bv) || bv < 0) bv = 0;
+      bv = round2(Math.min(bv, MAX_UNIT));
+      var bkey = salMonthKey();
+      if(bv > 0) state.salaryBase[bkey] = bv; else delete state.salaryBase[bkey];
+    }
+    var hasAdjust = wasEdit || !!exRaw || faltaOne || !!nota;
+    if(hasAdjust){
+      var cur0 = state.adjusts[date] || { extra:0, falta:false, note:"", rec:0 };
+      var nxt = { extra: cur0.extra || 0, falta: wasEdit ? faltaOne : (faltaOne || !!cur0.falta), note: nota || cur0.note || "", rec: salRecOf(cur0) };
+      if(exRaw){ nxt.extra = round2(extraV); nxt.rec = round2(recIn); }
+      if(wasEdit && salEditingDate !== date) delete state.adjusts[salEditingDate];
+      if(!(nxt.extra > 0) && !nxt.falta && !nxt.note) delete state.adjusts[date];
+      else state.adjusts[date] = nxt;
+    }
     if(!saveState()){
       try{ state = JSON.parse(snapshot); }catch(err){}
       render();
       return;
     }
-    var pd = date.split("-");
-    salCursor = new Date(Number(pd[0]), Number(pd[1]) - 1, 1);
+    if(hasAdjust){
+      var pd = date.split("-");
+      salCursor = new Date(Number(pd[0]), Number(pd[1]) - 1, 1);
+    }
     resetSalForm();
     render();
-    toast(wasEdit ? "Ajuste atualizado." : (regType === "extra" ? "Extra lançado." : "Falta marcada."));
+    toast(wasEdit ? "Ajuste atualizado." : "Salário e ajuste salvos.");
   }
   $("#form").addEventListener("submit", function(ev){
     ev.preventDefault();
-    if(regType === "extra" || regType === "falta"){ submitRegAdjust(); return; }
+    if(regType === "salario"){ submitRegSalario(); return; }
     var date = $("#fDate").value;
     var qtyRaw = $("#fQty").value.trim();
     var unitRaw = $("#fUnit").value.trim();
@@ -3576,8 +3612,9 @@
     var b = ev.target.closest("button[data-sbact]");
     if(!b) return;
     if(b.dataset.sbact === "edit"){
-      activateTab("config");
-      try{ var csb2 = document.getElementById("cfgSalBase"); if(csb2) csb2.focus(); }catch(err){}
+      setRegType("salario");
+      activateTab("dash");
+      try{ var csb2 = document.getElementById("salBase"); if(csb2) csb2.focus(); }catch(err){}
       return;
     }
     if(b.dataset.sbact === "togglepay"){
@@ -4470,12 +4507,12 @@
     }
   });
 
-  [["regTipoDiaria","diaria"],["regTipoExtra","extra"],["regTipoFalta","falta"]].forEach(function(pr){
+  [["regTipoDiaria","diaria"],["regTipoSalario","salario"]].forEach(function(pr){
     var b = document.getElementById(pr[0]);
     if(b) b.addEventListener("click", function(){ setRegType(pr[1]); });
   });
   setRegType("diaria");
-  var salBaseEl = document.getElementById("cfgSalBase");
+  var salBaseEl = document.getElementById("salBase");
   if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
   resetSalForm();
   applyTheme();
