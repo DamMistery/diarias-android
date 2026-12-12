@@ -454,6 +454,15 @@
   .chip-btn{cursor:pointer;font-family:inherit}
   .total-card{margin-bottom:0;border-radius:24px 24px 0 0}
   .merged-next{margin-top:0;border-radius:0 0 24px 24px;border-top:0}
+  .fin-row .lb{min-width:0;overflow-wrap:anywhere}
+  .hero-top{flex-wrap:wrap}
+  .fin-row .vl{flex-shrink:0}
+  .icon-btn.active{background:var(--accent-soft);color:var(--accent-d)}
+  .fin-help-btn{width:40px;height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--muted);font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+  .fin-help-body h4{margin:14px 0 4px;font-size:13px}
+  .fin-help-body h4:first-child{margin-top:2px}
+  .fin-help-body p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+  .chip.tipo{background:var(--input);color:var(--muted);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -475,9 +484,8 @@
     <button type="button" class="icon-btn hist-btn" id="btnRedo" aria-label="Refazer alteração desfeita" disabled>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></svg>
     </button>
-    <button type="button" class="icon-btn" id="btnTheme" aria-label="Alternar entre modo claro e escuro">
-      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
-      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <button type="button" class="icon-btn" id="tabConfig" aria-label="Configurações" data-tab="config">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.11 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
     </button>
   </header>
 
@@ -522,13 +530,14 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
+    <div class="lbl" style="margin-top:10px">Total do mês</div>
     <div class="gas-total" id="salNet">R$ 0,00</div>
-    <div class="gas-sub">
-      <span>Salário: <b id="salBaseTot">R$ 0,00</b></span>
-      <span>Extras: <b id="salExtraTot">R$ 0,00</b></span>
-      <span>Faltas: <b id="salFaltaTot">R$ 0,00</b></span>
-      <span>A receber: <b id="salPendTot">R$ 0,00</b></span>
-    </div>
+  </section>
+
+  </section><!-- fecha mainDash -->
+
+  <section id="mainLanc" style="display:none">
+  <section class="card">
     <div id="regPanelDiaria">
     <h2 id="formTitle" style="margin-top:10px">Nova diária</h2>
     <form id="form" autocomplete="off">
@@ -590,7 +599,7 @@
   </div>
 
   <div id="lista">  </div>
-  </section><!-- fecha mainDash -->
+  </section><!-- fecha mainLanc -->
 
   <section id="mainCal" style="display:none">
   <section class="card">
@@ -764,7 +773,6 @@
       <div class="fin-row"><span class="lb">Falta pagar<span class="sb" id="finAPagarSub"></span></span><span class="vl fin-bad" id="finAPagar">R$ 0,00</span></div>
       <div class="fin-row"><span class="lb">Se receber tudo e pagar tudo<span class="sb">saldo projetado do mês</span></span><span class="vl" id="finProj">R$ 0,00</span></div>
     </div>
-    <p class="hint">Entrou = diárias recebidas + salário e extras recebidos − faltas. Falta entrar = diárias a receber + extras a receber.</p>
     <div id="finDetail"></div>
     <p class="hint" id="finFaltaNote"></p>
   </section>
@@ -777,7 +785,35 @@
     <div id="finPagar"></div>
   </section>
 
+    <div style="text-align:center;padding:4px 0 18px">
+      <button type="button" class="fin-help-btn" id="finHelpBtn" aria-label="Como calculamos">?</button>
+    </div>
   </section><!-- fecha mainGeral -->
+
+<div class="modal-backdrop" id="finHelpModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="finHelpTitle">
+    <div class="modal-head">
+      <h3 id="finHelpTitle">Como calculamos</h3>
+      <button type="button" class="icon-btn mini" id="finHelpClose" aria-label="Fechar ajuda">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="fin-help-body">
+      <h4>O que já entrou</h4>
+      <p>Tudo que você já recebeu neste mês: diárias já pagas, salário fixo já recebido e extras já recebidos — menos os descontos das faltas.</p>
+      <h4>O que falta entrar</h4>
+      <p>O que ainda vai entrar: o resto das diárias (inclui o que falta de pagamento parcial), o salário fixo ainda não recebido e os extras pendentes.</p>
+      <h4>O que já saiu e o que falta pagar</h4>
+      <p>Já saiu = gastos marcados como pagos. Falta pagar = gastos ainda não marcados como pagos. Só contam os lançamentos do mês selecionado.</p>
+      <h4>Saldo e projeção</h4>
+      <p>Saldo do período = o que já entrou − o que já saiu. Projeção = saldo + tudo que falta entrar − tudo que falta pagar, como se tudo fosse quitado.</p>
+      <h4>Taxa de economia e comprometimento</h4>
+      <p>Taxa de economia = saldo ÷ receitas recebidas (quanto sobrou do que entrou). Comprometimento = despesas pagas ÷ receitas recebidas. Quando não há receitas no mês, aparecem “—” porque dividir por zero não faz sentido.</p>
+      <p class="hint">Se o modo de renda estiver em “só Diárias” ou “só Salário”, os valores seguem essa escolha.</p>
+    </div>
+    <button type="button" class="btn-primary" id="finHelpOk" style="margin-top:6px">Entendi</button>
+  </div>
+</div>
 
   <section id="mainIA" style="display:none">
   <section class="card ai-screen">
@@ -884,7 +920,7 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.4.2</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.5</p>
   </section><!-- fecha mainConfig -->
 </div>
 
@@ -893,6 +929,10 @@
   <button type="button" class="hotbtn active" id="tabDash" aria-label="Dashboard" data-tab="dash">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
     <span id="hotDashLabel">Dashboard</span>
+  </button>
+  <button type="button" class="hotbtn" id="tabLanc" aria-label="Lançar diárias e salário" data-tab="lanc">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span>Lançar</span>
   </button>
   <button type="button" class="hotbtn" id="tabCal" aria-label="Calendário dos dias trabalhados" data-tab="cal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="17.5" r="1" fill="currentColor" stroke="none"/></svg>
@@ -905,10 +945,6 @@
   <button type="button" class="hotbtn" id="tabIA" aria-label="Agente de finanças" data-tab="ia">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="M18.5 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z"/></svg>
     <span>Agente</span>
-  </button>
-  <button type="button" class="hotbtn" id="tabConfig" aria-label="Configurações" data-tab="config">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.11 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
-    <span>Config</span>
   </button>
 </nav>
 
@@ -1266,6 +1302,7 @@
     var prev = undoStack.pop();
     if(cur) redoStack.push(cur);
     if(!histRestore(prev)){ syncHistButtons(); return; }
+    aiUndoSnapshot = null;
     syncHistButtons();
     render();
     toast("Desfeito.");
@@ -1277,6 +1314,7 @@
     var nxt = redoStack.pop();
     if(cur) undoStack.push(cur);
     if(!histRestore(nxt)){ syncHistButtons(); return; }
+    aiUndoSnapshot = null;
     syncHistButtons();
     render();
     toast("Refeito.");
@@ -1479,10 +1517,10 @@
   }
 
   function render(){
-    renderGas();
-    renderSal();
-    renderGeral();
-    renderGrafico();
+    try{ renderGas(); }catch(err){}
+    try{ renderSal(); }catch(err){}
+    try{ renderGeral(); }catch(err){}
+    try{ renderGrafico(); }catch(err){}
     var pend = 0, paid = 0;
     var modeH = prefs.incomeMode || "hibrido";
     if(modeH !== "salario"){
@@ -1522,15 +1560,13 @@
     if(activeFilter === "pago") adjList = adjList.filter(function(x){ return salIsPaid(x.adj); });
 
     var salaryKeys = [];
-    if((prefs.incomeMode || "hibrido") !== "diarias"){
-      Object.keys(state.salaryBase || {}).forEach(function(k){
-        var sm0 = salaryMonth(k);
-        if(!(sm0.base > 0)) return;
-        if(activeFilter === "pendente" && !(sm0.basePend > 0.004)) return;
-        if(activeFilter === "pago" && !(sm0.baseRec >= sm0.base - 0.004)) return;
-        salaryKeys.push(k);
-      });
-    }
+    Object.keys(state.salaryBase || {}).forEach(function(k){
+      var sm0 = salaryMonth(k);
+      if(!(sm0.base > 0)) return;
+      if(activeFilter === "pendente" && !(sm0.basePend > 0.004)) return;
+      if(activeFilter === "pago" && !(sm0.baseRec >= sm0.base - 0.004)) return;
+      salaryKeys.push(k);
+    });
 
     var wrap = $("#lista");
     if(!list.length && !adjList.length && !salaryKeys.length){
@@ -1564,8 +1600,10 @@
     salaryKeys.forEach(function(k){
       var sm = salaryMonth(k);
       if(!byKey[k]){ byKey[k] = { key:k, items:[], adjs:[], total:0, pend:0 }; groups.push(byKey[k]); }
-      byKey[k].total = round2(byKey[k].total + sm.base);
-      byKey[k].pend = round2(byKey[k].pend + sm.basePend);
+      if((prefs.incomeMode || "hibrido") !== "diarias"){
+        byKey[k].total = round2(byKey[k].total + sm.base);
+        byKey[k].pend = round2(byKey[k].pend + sm.basePend);
+      }
     });
     groups.sort(function(a, b){ return (a.key < b.key ? -1 : 1) * dir; });
 
@@ -1605,21 +1643,22 @@
             '<button class="link danger" data-act="del" data-id="' + esc(e.id) + '">Excluir</button>' +
           '</div></div>';
       });
-      if(!collapsed && (prefs.incomeMode || "hibrido") !== "diarias" && salaryKeys.indexOf(g.key) >= 0){
+      if(!collapsed && salaryKeys.indexOf(g.key) >= 0){
         var smR = salaryMonth(g.key);
         var chipR = '<button type="button" class="chip ' + (smR.basePend <= 0.004 ? "pago" : smR.baseRec > 0.004 ? "parcial" : "pendente") + ' chip-btn" data-sbact="togglepay" data-sbkey="' + esc(g.key) + '" aria-label="' + (smR.basePend <= 0.004 ? "Reabrir salário" : "Marcar salário como pago") + '">' +
           (smR.basePend <= 0.004 ? "Pago" : smR.baseRec > 0.004 ? "Parcial" : "Pendente") + '</button>';
         var payLineR = "";
         if(smR.baseRec > 0.004) payLineR = '<div class="entry-pay' + (smR.basePend <= 0.004 ? "" : " partial") + '">Recebido ' + money.format(smR.baseRec) + (smR.basePend > 0.004 ? " • falta " + money.format(smR.basePend) : "") + '</div>';
         html += '<div class="entry salfixo-item">' +
-          '<div class="entry-head"><span class="entry-date">Salário fixo</span>' +
+          '<div class="entry-head"><span class="entry-date">' + esc(dateLabel(g.key + "-01")) + '</span>' +
           '<span class="entry-valor">' + money.format(smR.base) + '</span></div>' +
-          '<div class="entry-meta">' + esc(MONTHS[Number(g.key.slice(5, 7)) - 1] + "/" + g.key.slice(2, 4)) + '</div>' +
+          '<div class="entry-meta">Salário fixo mensal</div>' +
           payLineR +
-          '<div class="entry-foot">' + chipR + '<span class="spacer"></span>' +
+          '<div class="entry-foot"><span class="chip tipo">Salário</span>' + chipR + '<span class="spacer"></span>' +
           (smR.basePend > 0.004 ? '<button class="link pay" data-sbact="pay" data-sbkey="' + esc(g.key) + '">+ Receb</button>' : "") +
           (smR.basePend <= 0.004 && smR.baseRec > 0.004 ? '<button class="link" data-sbact="reopen" data-sbkey="' + esc(g.key) + '">Reabrir</button>' : "") +
           '<button class="link" data-sbact="edit" data-sbkey="' + esc(g.key) + '">Editar</button>' +
+          '<button class="link danger" data-sbact="del" data-sbkey="' + esc(g.key) + '">Excluir</button>' +
           '</div></div>';
       }
       if(!collapsed) (g.adjs || []).forEach(function(x){
@@ -1640,7 +1679,7 @@
           '<span class="entry-valor">' + money.format(netDay) + '</span></div>' +
           (parts.length ? '<div class="entry-meta">' + parts.join(" • ") + '</div>' : "") +
           payLine2 +
-          '<div class="entry-foot">' + chip + '<span class="spacer"></span>' +
+          '<div class="entry-foot"><span class="chip tipo">' + (a.falta && !(a.extra > 0) ? "Falta" : "Extra") + '</span>' + chip + '<span class="spacer"></span>' +
           (a.extra > 0 && !paidSal ? '<button class="link pay" data-sact="pay" data-sdate="' + esc(x.date) + '">+ Receb</button>' : "") +
           (paidSal ? '<button class="link" data-sact="reopen" data-sdate="' + esc(x.date) + '">Reabrir</button>' : "") +
           '<button class="link" data-sact="edit" data-sdate="' + esc(x.date) + '">Editar</button>' +
@@ -1650,8 +1689,8 @@
       html += '</div>';
     });
     wrap.innerHTML = html;
-    renderChart();
-    refreshCal();
+    try{ renderChart(); }catch(err){}
+    try{ refreshCal(); }catch(err){}
   }
 
   function chartSeries(n){
@@ -1763,10 +1802,10 @@
     set("finSaiu", money.format(f.saiu));
     set("finAPagar", money.format(f.aPagar));
     set("finProj", money.format(f.proj));
-    set("finEntrouSub", "diárias recebidas " + money.format(f.dPaid) + " + salário recebido " + money.format(round2(f.sal.baseRec + f.sal.extraRec - f.sal.falta)));
-    set("finAReceberSub", "diárias " + money.format(f.dPend) + " · extras " + money.format(f.sal.extraPend));
-    set("finSaiuSub", "gastos pagos no mês");
-    set("finAPagarSub", "gastos ainda não pagos");
+    set("finEntrouSub", "já caiu na conta");
+    set("finAReceberSub", f.aReceber > 0.004 ? "ainda vai entrar" : "nada a receber neste mês");
+    set("finSaiuSub", "já foi pago");
+    set("finAPagarSub", f.aPagar > 0.004 ? "ainda vai sair" : "nada a pagar neste mês");
     var rec = document.getElementById("finReceber");
     if(rec){
       var pendEntries = (prefs.incomeMode === "salario" ? [] : state.entries.filter(function(e){ return e.date.slice(0, 7) === key && remainingOf(e) > 0.004; }))
@@ -1815,16 +1854,16 @@
       });
       catOrder.sort(function(a, b){ return catMap[b] - catMap[a]; });
       var pct = function(num, den){ return den > 0.004 ? Math.round((num / den) * 100) + "%" : "—"; };
-      var h2 = '<div class="fin-sec">Receitas recebidas</div>';
+      var h2 = "";
+      if(Math.abs(f.entrou) <= 0.004 && f.saiu <= 0.004 && f.aReceber <= 0.004 && f.aPagar <= 0.004){
+        h2 += '<p class="hint" style="margin-top:8px">Sem movimentação neste mês.</p>';
+      }
+      h2 += '<div class="fin-sec">Receitas recebidas</div>';
       h2 += finRow("Diárias recebidas", "", f.dPaid, "fin-ok");
       h2 += finRow("Salário fixo recebido", salF.basePend > 0.004 ? "falta receber " + money.format(salF.basePend) : "", salF.baseRec, "fin-ok");
       h2 += finRow("Extras recebidos", salF.extraPend > 0.004 ? "falta receber " + money.format(salF.extraPend) : "", salF.extraRec, "fin-ok");
       h2 += finRow("(−) Faltas descontadas", "", -salF.falta, "fin-bad");
       h2 += '<div class="fin-row fin-subtotal"><span class="lb">Total de receitas recebidas</span><span class="vl">' + money.format(f.entrou) + '</span></div>';
-      h2 += '<div class="fin-sec">A receber</div>';
-      h2 += finRow("Diárias a receber", "", f.dPend, "fin-warn");
-      h2 += finRow("Salário a receber", "", salF.basePend, "fin-warn");
-      h2 += finRow("Extras a receber", "", salF.extraPend, "fin-warn");
       h2 += '<div class="fin-sec">Despesas pagas por categoria</div>';
       if(catOrder.length){
         catOrder.forEach(function(c){ h2 += finRow(c, "", round2(catMap[c]), "fin-bad"); });
@@ -1835,7 +1874,6 @@
       h2 += '<div class="fin-sec">Indicadores do período</div>';
       h2 += '<div class="fin-row"><span class="lb">Taxa de economia<span class="sb">resultado ÷ receitas recebidas</span></span><span class="vl">' + pct(f.saldo, f.entrou) + '</span></div>';
       h2 += '<div class="fin-row"><span class="lb">Comprometimento da renda<span class="sb">despesas pagas ÷ receitas recebidas</span></span><span class="vl">' + pct(f.saiu, f.entrou) + '</span></div>';
-      h2 += '<div class="fin-row"><span class="lb">Contas a pagar no período<span class="sb">gastos ainda não pagos</span></span><span class="vl fin-bad">' + money.format(f.aPagar) + '</span></div>';
       det.innerHTML = h2;
     }
     var fnote = document.getElementById("finFaltaNote");
@@ -1940,7 +1978,7 @@
     if(sb) sb.textContent = "Salvar alterações";
     var cb = document.getElementById("btnCancel");
     if(cb) cb.style.display = "";
-    activateTab("dash");
+    activateTab("lanc");
     try{ var sf = document.getElementById("form"); if(sf && sf.scrollIntoView) sf.scrollIntoView(); }catch(err){}
     try{ if(eEl) eEl.focus(); }catch(err){}
   }
@@ -2085,7 +2123,7 @@
         html += '<div class="entry-pay' + (isPaid(e) ? '' : ' partial') + '">Recebido ' +
           money.format(pv) + (isPaid(e) ? '' : ' • falta ' + money.format(rem)) + '</div>';
       }
-      html += '<div class="entry-foot"><button type="button" class="chip' + chipCls + ' chip-btn" data-act="togglepay" data-id="' + esc(e.id) + '" aria-label="' + (isPaid(e) ? "Reabrir diária" : "Marcar diária como paga") + '">' + chipTxt + '</button><span class="spacer"></span>' +
+      html += '<div class="entry-foot"><span class="chip tipo">Diária</span><button type="button" class="chip' + chipCls + ' chip-btn" data-act="togglepay" data-id="' + esc(e.id) + '" aria-label="' + (isPaid(e) ? "Reabrir diária" : "Marcar diária como paga") + '">' + chipTxt + '</button><span class="spacer"></span>' +
         (!isPaid(e) ? '<button class="link pay" data-act="pay" data-id="' + esc(e.id) + '">+ Receb</button>' : '') +
         '<button class="link" data-act="edit" data-id="' + esc(e.id) + '">Editar</button>' +
         '<button class="link danger" data-act="del" data-id="' + esc(e.id) + '">Excluir</button>' +
@@ -2153,7 +2191,7 @@
   }
   function grafPairChart(el, data, colorA, colorB, aria){
     if(!el) return;
-    var W = 560, H = 232, PL = 46, PR = 8, PT = 12, PB = 44;
+    var W = 560, H = 232, PL = 46, PR = 8, PT = 12, PB = 48;
     var plotW = W - PL - PR, plotH = H - PT - PB, base = PT + plotH;
     var gw = plotW / data.length;
     var vals = data.reduce(function(acc, d){ acc.push(d.a, d.b); return acc; }, []);
@@ -2284,7 +2322,7 @@
           " (" + money.format(best.total) + ")" : "");
     }
 
-    var W = 560, H = 232, PL = 46, PR = 8, PT = 12, PB = 44;
+    var W = 560, H = 232, PL = 46, PR = 8, PT = 12, PB = 48;
     var plotW = W - PL - PR, plotH = H - PT - PB, base = PT + plotH;
     var gw = plotW / data.length;
     var max = niceMax(Math.max.apply(null, data.map(function(d){ return d.total; })));
@@ -3029,7 +3067,9 @@
         return;
       }
     }
-    if(aiAutoLaunch(text)) return;
+    var launchedOk = false;
+    try{ launchedOk = aiAutoLaunch(text); }catch(err){ launchedOk = false; }
+    if(launchedOk) return;
     var answer, follow = null;
     aiPending = null;
     try{
@@ -3453,7 +3493,13 @@
     if(hasAdjust){
       var cur0 = state.adjusts[date] || { extra:0, falta:false, note:"", rec:0 };
       var nxt = { extra: cur0.extra || 0, falta: wasEdit ? faltaOne : (faltaOne || !!cur0.falta), note: nota || cur0.note || "", rec: salRecOf(cur0) };
-      if(exRaw){ nxt.extra = round2(extraV); nxt.rec = round2(recIn); }
+      if(exRaw){
+      if(wasEdit){ nxt.extra = round2(extraV); nxt.rec = round2(recIn); }
+      else{
+        nxt.extra = round2((cur0.extra || 0) + extraV);
+        nxt.rec = round2(Math.min(nxt.extra, salRecOf(cur0) + recIn));
+      }
+    }
       if(wasEdit && salEditingDate !== date) delete state.adjusts[salEditingDate];
       if(!(nxt.extra > 0) && !nxt.falta && !nxt.note) delete state.adjusts[date];
       else state.adjusts[date] = nxt;
@@ -3555,7 +3601,7 @@
     }else if(act === "pay"){
       openPay();
     }else if(act === "edit"){
-      activateTab("dash");
+      activateTab("lanc");
       startEdit(e);
     }else if(act === "del"){
       if(askConfirm("Excluir a diária de " + dateLabel(e.date) + "?")){
@@ -3589,9 +3635,26 @@
     var b = ev.target.closest("button[data-sbact]");
     if(!b) return;
     if(b.dataset.sbact === "edit"){
+      var ek = b.dataset.sbkey;
+      salCursor = new Date(Number(ek.slice(0, 4)), Number(ek.slice(5, 7)) - 1, 1);
       setRegType("salario");
-      activateTab("dash");
+      activateTab("lanc");
+      renderSal();
       try{ var csb2 = document.getElementById("salBase"); if(csb2) csb2.focus(); }catch(err){}
+      return;
+    }
+    if(b.dataset.sbact === "del"){
+      var dk = b.dataset.sbkey;
+      if(!(salaryMonth(dk).base > 0)) return;
+      if(!askConfirm("Excluir o salário fixo de " + MONTHS[Number(dk.slice(5, 7)) - 1].toLowerCase() + " de " + dk.slice(0, 4) + "? Extras e faltas do mês continuam.")) return;
+      var snapD = JSON.stringify(state);
+      if(state.salaryBase) delete state.salaryBase[dk];
+      if(state.salaryRec) delete state.salaryRec[dk];
+      if(!saveState()){
+        try{ state = JSON.parse(snapD); }catch(err){}
+      }
+      render();
+      toast("Salário fixo excluído.");
       return;
     }
     if(b.dataset.sbact === "togglepay"){
@@ -3683,11 +3746,14 @@
       render();
     });
   });
-  $("#btnTheme").addEventListener("click", function(){
-    theme.mode = isDark() ? "light" : "dark";
-    saveTheme();
-    applyTheme();
-  });
+  var finHelpBtnEl = document.getElementById("finHelpBtn");
+  if(finHelpBtnEl) finHelpBtnEl.addEventListener("click", function(){ $("#finHelpModal").classList.add("open"); });
+  var finHelpCloseEl = document.getElementById("finHelpClose");
+  if(finHelpCloseEl) finHelpCloseEl.addEventListener("click", function(){ $("#finHelpModal").classList.remove("open"); });
+  var finHelpOkEl = document.getElementById("finHelpOk");
+  if(finHelpOkEl) finHelpOkEl.addEventListener("click", function(){ $("#finHelpModal").classList.remove("open"); });
+  var finHelpModalEl = document.getElementById("finHelpModal");
+  if(finHelpModalEl) finHelpModalEl.addEventListener("click", function(ev){ if(ev.target === finHelpModalEl) finHelpModalEl.classList.remove("open"); });
   $("#modeSeg").addEventListener("click", function(ev){
     var b = ev.target.closest("button[data-mode]");
     if(!b) return;
@@ -3813,11 +3879,11 @@
         x.classList.toggle("active", x.dataset.f === "pendente");
       });
       render();
-      activateTab("dash");
+      activateTab("lanc");
     }else if(act === "use-sim"){
       var qv = Number(b.dataset.qty), uv = Number(b.dataset.unit);
       if(qv > 0 && isFinite(uv)){
-        activateTab("dash");
+        activateTab("lanc");
         $("#fQty").value = numToInput(qv);
         $("#fUnit").value = numToInput(uv);
         updatePreview();
@@ -3976,10 +4042,10 @@
   }
 
   // Hotbar inferior: telas, rotulos por area e gestos
-  var TAB_AREA = { dash: "diarias", cal: "diarias", gas: "gastos", geral: "geral" };
-  var TAB_SECTION = { dash:"mainDash", cal:"mainCal", graf:"mainGrafico", gas:"mainGas", geral:"mainGeral", ia:"mainIA", config:"mainConfig" };
-  var TAB_BTN = { dash:"tabDash", cal:"tabCal", graf:"tabGraf", gas:"tabDash", geral:"tabDash", ia:"tabIA", config:"tabConfig" };
-  var ALL_TAB_BTNS = ["tabDash","tabCal","tabGraf","tabIA","tabConfig"];
+  var TAB_AREA = { dash: "diarias", cal: "diarias", lanc: "diarias", gas: "gastos", geral: "geral" };
+  var TAB_SECTION = { dash:"mainDash", cal:"mainCal", lanc:"mainLanc", graf:"mainGrafico", gas:"mainGas", geral:"mainGeral", ia:"mainIA", config:"mainConfig" };
+  var TAB_BTN = { dash:"tabDash", cal:"tabCal", lanc:"tabLanc", graf:"tabGraf", gas:"tabDash", geral:"tabDash", ia:"tabIA", config:"tabConfig" };
+  var ALL_TAB_BTNS = ["tabDash","tabLanc","tabCal","tabGraf","tabIA","tabConfig"];
   function canonTab(tab){
     if(tab === "gas" || tab === "geral") return "dash";
     if(tab === "gasresumo") return "graf";
@@ -3994,7 +4060,7 @@
     return slot;
   }
   function hotSlots(){
-    return (currentArea === "gastos" || currentArea === "geral") ? ["dash","graf","ia","config"] : ["dash","cal","graf","ia","config"];
+    return (currentArea === "gastos" || currentArea === "geral") ? ["dash","graf","ia","config"] : ["dash","lanc","cal","graf","ia","config"];
   }
   function syncHotbar(){
     var gas = currentArea === "gastos";
@@ -4038,7 +4104,7 @@
     });
     syncHotbar();
     var topnav = $("#topnav");
-    if(topnav) topnav.style.display = (tab === "dash" || tab === "gas" || tab === "geral") ? "" : "none";
+    if(topnav) topnav.style.display = (tab === "dash" || tab === "lanc" || tab === "gas" || tab === "geral") ? "" : "none";
     var ht = $("#headTitle"), hs = $("#headSub");
     if(tab === "ia"){
       if(ht) ht.textContent = "Assistente";
@@ -4059,6 +4125,7 @@
     if(!opts || !opts.keepScroll) window.scrollTo(0, 0);
   }
   $("#tabDash").addEventListener("click", function(){ activateTab(tabFor("dash", currentArea)); });
+  $("#tabLanc").addEventListener("click", function(){ activateTab("lanc"); });
   $("#tabCal").addEventListener("click", function(){ activateTab("cal"); });
   $("#tabGraf").addEventListener("click", function(){ activateTab(tabFor("graf", currentArea)); });
   $("#tabIA").addEventListener("click", function(){ activateTab("ia"); });
@@ -4290,7 +4357,7 @@
     toast((calSelected > todayISO() ? "Diária marcada para " : "Diária adicionada em ") + dateLabel(calSelected) + ".");
   });
   $("#calAdd").addEventListener("click", function(){
-    activateTab("dash");
+    activateTab("lanc");
     resetForm();
     $("#fDate").value = calSelected;
     updatePreview();
@@ -4479,7 +4546,8 @@
 
   document.addEventListener("keydown", function(ev){
     if(ev.key === "Escape"){
-      if($("#payModal").classList.contains("open")) closePay();
+      if($("#finHelpModal") && $("#finHelpModal").classList.contains("open")) $("#finHelpModal").classList.remove("open");
+      else if($("#payModal").classList.contains("open")) closePay();
       else if(editingId) resetForm();
     }
   });
