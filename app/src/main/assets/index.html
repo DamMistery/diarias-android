@@ -70,6 +70,22 @@
     --accent:#4a5bd4; --accent-d:#3746ad; --accent-soft:#e7e9ff;
     --hero1:#4a5bd4; --hero2:#8494ff;
   }
+  html[data-theme="turquesa"]{
+    --accent:#0d9488; --accent-d:#0f766e; --accent-soft:#ccfbf1;
+    --hero1:#0d9488; --hero2:#2dd4bf;
+  }
+  html[data-theme="lima"]{
+    --accent:#65a30d; --accent-d:#4d7c0f; --accent-soft:#f7fee7;
+    --hero1:#65a30d; --hero2:#a3e635;
+  }
+  html[data-theme="magenta"]{
+    --accent:#c026d3; --accent-d:#a21caf; --accent-soft:#fae8ff;
+    --hero1:#c026d3; --hero2:#e879f9;
+  }
+  html[data-theme="cafe"]{
+    --accent:#8a5a2b; --accent-d:#6f451d; --accent-soft:#f7ead9;
+    --hero1:#8a5a2b; --hero2:#c08a4a;
+  }
 
   html[data-mode="dark"]{
     --bg:#0b1220; --card:#141d2e; --ink:#e8eefb; --muted:#93a3bd;
@@ -116,6 +132,22 @@
   html[data-mode="dark"][data-theme="indigo"]{
     --accent:#9aa8ff; --accent-d:#c3ccff; --accent-soft:#222a4d;
     --hero1:#2b3570; --hero2:#4655a8;
+  }
+  html[data-mode="dark"][data-theme="turquesa"]{
+    --accent:#5eead4; --accent-d:#99f6e4; --accent-soft:#0d2f2b;
+    --hero1:#115e59; --hero2:#0d9488;
+  }
+  html[data-mode="dark"][data-theme="lima"]{
+    --accent:#b7e26b; --accent-d:#d9f99d; --accent-soft:#26330f;
+    --hero1:#3f6212; --hero2:#65a30d;
+  }
+  html[data-mode="dark"][data-theme="magenta"]{
+    --accent:#f0abfc; --accent-d:#f5d0fe; --accent-soft:#3b1042;
+    --hero1:#701a75; --hero2:#a21caf;
+  }
+  html[data-mode="dark"][data-theme="cafe"]{
+    --accent:#d9a05b; --accent-d:#eec27f; --accent-soft:#332211;
+    --hero1:#5b3a18; --hero2:#8a5a2b;
   }
 
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -306,6 +338,10 @@
   .swatch[data-palette="grafite"]{--dot:#4b5a70}
   .swatch[data-palette="areia"]{--dot:#a9782f}
   .swatch[data-palette="indigo"]{--dot:#4a5bd4}
+  .swatch[data-palette="turquesa"]{--dot:#0d9488}
+  .swatch[data-palette="lima"]{--dot:#65a30d}
+  .swatch[data-palette="magenta"]{--dot:#c026d3}
+  .swatch[data-palette="cafe"]{--dot:#8a5a2b}
 
   details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-top:6px}
   details summary{padding:13px 0;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;list-style:none}
@@ -463,6 +499,21 @@
   .fin-help-body h4:first-child{margin-top:2px}
   .fin-help-body p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
   .chip.tipo{background:var(--input);color:var(--muted);border:1px solid var(--line)}
+  .hero-center{justify-content:center;text-align:center}
+  .total-card .big{font-size:44px}
+  .total-card{margin-bottom:18px;border-radius:24px}
+  .merged-next{margin-top:0;border-radius:24px;background:var(--accent-soft);border-color:transparent}
+  .mes-total-row{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+  .mes-gastos{text-align:right}
+  .mes-gastos-val{font-size:20px;font-weight:800;letter-spacing:-.3px;margin-top:2px;white-space:nowrap}
+  #modeSeg button.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .pal-drawer{margin-top:12px}
+  .pal-drawer summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink);padding:8px 2px;list-style:none}
+  .pal-drawer summary::-webkit-details-marker{display:none}
+  .pal-drawer summary::after{content:" ▾";color:var(--muted)}
+  .pal-drawer[open] summary::after{content:" ▴"}
+  .pal-cur{color:var(--muted);font-weight:600}
+  .pal-drawer .swatches{margin-top:8px}
 </style>
 </head>
 <body>
@@ -499,14 +550,10 @@
 
   <section id="mainDash">
   <section class="total-card">
-    <div class="hero-top">
+    <div class="hero-top hero-center">
       <div>
         <div class="lbl">A receber</div>
         <div class="big" id="totPend">R$ 0,00</div>
-      </div>
-      <div class="hero-gastos">
-        <div class="lbl">Gastos</div>
-        <div class="hero-gastos-val" id="totGastos">R$ 0,00</div>
       </div>
     </div>
     <div style="margin-top:12px">
@@ -530,8 +577,16 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
-    <div class="lbl" style="margin-top:10px">Total do mês</div>
-    <div class="gas-total" id="salNet">R$ 0,00</div>
+    <div class="mes-total-row">
+      <div>
+        <div class="lbl" style="margin-top:10px">Total do mês</div>
+        <div class="gas-total" id="salNet">R$ 0,00</div>
+      </div>
+      <div class="mes-gastos">
+        <div class="lbl">Gastos</div>
+        <div class="mes-gastos-val" id="totGastos">R$ 0,00</div>
+      </div>
+    </div>
   </section>
 
   </section><!-- fecha mainDash -->
@@ -850,7 +905,9 @@
       <button type="button" data-mode="dark">Escuro</button>
       <button type="button" data-mode="auto">Automático</button>
     </div>
-    <p class="modal-sub" style="margin-top:4px">Paleta de cores</p>
+    <p class="hint" id="themeNow" style="margin-top:8px"></p>
+    <details class="pal-drawer" id="palDrawer">
+    <summary>Paleta de cores <span class="pal-cur" id="palCur"></span></summary>
     <div class="swatches" id="paletteSeg">
       <button type="button" class="swatch" data-palette="azul"><span class="dot"></span>Azul</button>
       <button type="button" class="swatch" data-palette="verde"><span class="dot"></span>Verde</button>
@@ -862,7 +919,12 @@
       <button type="button" class="swatch" data-palette="grafite"><span class="dot"></span>Grafite</button>
       <button type="button" class="swatch" data-palette="areia"><span class="dot"></span>Areia</button>
       <button type="button" class="swatch" data-palette="indigo"><span class="dot"></span>Índigo</button>
+      <button type="button" class="swatch" data-palette="turquesa"><span class="dot"></span>Turquesa</button>
+      <button type="button" class="swatch" data-palette="lima"><span class="dot"></span>Lima</button>
+      <button type="button" class="swatch" data-palette="magenta"><span class="dot"></span>Magenta</button>
+      <button type="button" class="swatch" data-palette="cafe"><span class="dot"></span>Café</button>
     </div>
+    </details>
   </section>
 
   <section class="card cfg-card">
@@ -984,7 +1046,8 @@
   var DEFAULT_CATS = ["Mercado","Transporte","Contas","Lazer","Saúde","Outros"];
   var MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   var SHORT = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-  var PALETTES = ["azul","verde","roxo","laranja","rosa","vermelho","ciano","grafite","areia","indigo"];
+  var PALETTES = ["azul","verde","roxo","laranja","rosa","vermelho","ciano","grafite","areia","indigo","turquesa","lima","magenta","cafe"];
+  var PAL_LABELS = { azul:"Azul", verde:"Verde", roxo:"Roxo", laranja:"Laranja", rosa:"Rosa", vermelho:"Vermelho", ciano:"Ciano", grafite:"Grafite", areia:"Areia", indigo:"Índigo", turquesa:"Turquesa", lima:"Lima", magenta:"Magenta", cafe:"Café" };
   var STATUS_LIGHT = {azul:"#2f7df6",verde:"#0f9d58",roxo:"#7c4dff",laranja:"#ef8a1f",rosa:"#e0457b",vermelho:"#d93b3b",ciano:"#0e8ea0",grafite:"#4b5a70",areia:"#a9782f",indigo:"#4a5bd4"};
   var money = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
   var num1 = new Intl.NumberFormat("pt-BR",{maximumFractionDigits:1});
@@ -1480,6 +1543,13 @@
     for(i = 0; i < pals.length; i++){
       pals[i].classList.toggle("active", pals[i].dataset.palette === theme.palette);
     }
+    var tn = document.getElementById("themeNow");
+    if(tn){
+      var eff = isDark() ? "escuro" : "claro";
+      tn.textContent = theme.mode === "auto" ? "Automático — seguindo o sistema: " + eff : (theme.mode === "dark" ? "Escuro ativo" : "Claro ativo");
+    }
+    var pc = document.getElementById("palCur");
+    if(pc) pc.textContent = "· " + (PAL_LABELS[theme.palette] || theme.palette);
   }
 
   function todayISO(){
