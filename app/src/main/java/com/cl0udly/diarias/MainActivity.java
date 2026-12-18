@@ -15,7 +15,13 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.content.IntentSender;
 import android.widget.Toast;
+
+import com.google.android.gms.auth.api.identity.AuthorizationClient;
+import com.google.android.gms.auth.api.identity.AuthorizationResult;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -26,10 +32,13 @@ public class MainActivity extends Activity {
 
     private static final int REQ_CREATE_BACKUP = 4101;
     private static final int REQ_OPEN_BACKUP = 4102;
+    private static final int REQ_AUTHORIZE = 4103;
     private static final String BACKUP_MIME = "application/vnd.diarias.backup";
     private static final int MAX_BACKUP_BYTES = 8000000;
 
     private WebView web;
+    private DriveBridge driveBridge;
+    private AuthorizationClient authClient;
     private String pendingContent;
     private String pendingImport;
     private boolean pageReady;
@@ -90,6 +99,12 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new BackupBridge(), "AndroidApp");
+        driveBridge = new DriveBridge(new DriveBridge.Host() {
+            @Override public android.app.Activity activity() { return MainActivity.this; }
+            @Override public WebView webView() { return web; }
+        });
+        authClient = Identity.getAuthorizationClient(this);
+        web.addJavascriptInterface(driveBridge, "AndroidDrive");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
         handleViewIntent(getIntent());
@@ -242,10 +257,28 @@ public class MainActivity extends Activity {
         return (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255.0;
     }
 
+    public void startAuthorization(android.app.PendingIntent pendingIntent) {
+        if (pendingIntent == null) return;
+        try {
+            startIntentSenderForResult(pendingIntent.getIntentSender(), REQ_AUTHORIZE, null, 0, 0, 0);
+        } catch (IntentSender.SendIntentException ignored) {
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        if (requestCode == REQ_AUTHORIZE) {
+            try {
+                AuthorizationResult result = authClient.getAuthorizationResultFromIntent(data);
+                if (result != null && result.getAccessToken() != null && driveBridge != null) {
+                    driveBridge.onAuthorized(result.getAccessToken());
+                }
+            } catch (ApiException | RuntimeException ignored) {
+            }
+            return;
+        }
         if (requestCode == REQ_CREATE_BACKUP) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingContent != null) {
                 Uri uri = data.getData();
@@ -291,6 +324,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (driveBridge != null) {
+            driveBridge.shutdown();
+            driveBridge = null;
+        }
         if (web != null) {
             web.destroy();
             web = null;

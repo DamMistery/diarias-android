@@ -973,6 +973,16 @@
       <input type="file" id="importFile" accept=".diarias,.json,application/vnd.diarias.backup,application/json,text/plain" hidden>
       <button class="tool-btn danger" id="btnClear">Apagar tudo</button>
       <p class="modal-sub" style="margin:2px 0 0">O arquivo <b>.diarias</b> é criptografado: só o app Diárias consegue restaurar. Backups <b>.json</b> antigos continuam funcionando.</p>
+      <div id="driveBox" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <p class="modal-sub" id="driveStatus" style="margin:0 0 8px">Backup no Google Drive: <span id="driveState">não conectado</span></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="tool-btn" id="btnDriveConnect">Conectar Google Drive</button>
+          <button class="tool-btn" id="btnDriveBackup" disabled>Salvar no Drive</button>
+          <button class="tool-btn" id="btnDriveRestore" disabled>Restaurar do Drive</button>
+          <button class="tool-btn danger" id="btnDriveDisconnect" disabled>Sair do Drive</button>
+        </div>
+        <p class="modal-sub" style="margin:8px 0 0">O backup vai para a pasta oculta do app no Drive (<b>appDataFolder</b>) como <b>minhas-financas-backup.diarias</b> — só este app lê esse arquivo.</p>
+      </div>
     </div>
   </section>
 
@@ -3862,6 +3872,90 @@
       if(txt) importBackupText(txt);
     }catch(err){}
   };
+
+  var driveBridge = null;
+  try{ driveBridge = window.AndroidDrive || null; }catch(err){}
+  function driveSetState(txt, busy){
+    var el = document.getElementById("driveState");
+    if(el) el.textContent = txt;
+    var b1 = document.getElementById("btnDriveBackup");
+    var b2 = document.getElementById("btnDriveRestore");
+    var b3 = document.getElementById("btnDriveDisconnect");
+    var b0 = document.getElementById("btnDriveConnect");
+    if(!driveBridge){
+      if(b0) b0.disabled = true;
+      if(b1) b1.disabled = true;
+      if(b2) b2.disabled = true;
+      if(b3) b3.disabled = true;
+      if(el) el.textContent = "indisponível nesta versão";
+      return;
+    }
+    var on = !!txt && txt !== "não conectado" && !busy;
+    if(b0) b0.disabled = on;
+    if(b1) b1.disabled = !on || busy;
+    if(b2) b2.disabled = !on || busy;
+    if(b3) b3.disabled = !on || busy;
+  }
+  window.onDriveStatus = function(payload){
+    try{
+      var st = JSON.parse(payload || "{}");
+      if(st.ok && st.account) driveSetState(st.account, false);
+      else driveSetState(st.error || "não conectado", false);
+    }catch(err){ driveSetState("não conectado", false); }
+  };
+  window.onDriveBackupDone = function(payload){
+    try{
+      var r = JSON.parse(payload || "{}");
+      if(r.ok) alert("Backup salvo no Google Drive.");
+      else alert("Não foi possível salvar no Drive" + (r.error ? ": " + r.error : "."));
+    }catch(err){ alert("Não foi possível salvar no Drive."); }
+  };
+  window.onDriveRestoreDone = function(payload){
+    try{
+      var r = JSON.parse(payload || "{}");
+      if(r.ok && r.content) importBackupText(r.content);
+      else if(r.ok) alert("Nenhum backup encontrado no Drive para esta conta.");
+      else alert("Não foi possível restaurar do Drive" + (r.error ? ": " + r.error : "."));
+    }catch(err){ alert("Não foi possível restaurar do Drive."); }
+  };
+  function driveStart(task){
+    if(!driveBridge) return;
+    driveSetState("trabalhando…", true);
+    try{ driveBridge[task](); }
+    catch(err){ driveSetState("não conectado", false); }
+  }
+  var btnDriveConnectEl = document.getElementById("btnDriveConnect");
+  if(btnDriveConnectEl) btnDriveConnectEl.addEventListener("click", function(){
+    if(!driveBridge){ alert("Drive indisponível nesta versão."); return; }
+    driveSetState("conectando…", true);
+    try{ driveBridge.connect(); }catch(err){ driveSetState("não conectado", false); }
+  });
+  var btnDriveBackupEl = document.getElementById("btnDriveBackup");
+  if(btnDriveBackupEl) btnDriveBackupEl.addEventListener("click", function(){
+    if(!driveBridge){ alert("Drive indisponível nesta versão."); return; }
+    encryptBackup(state).then(function(text){
+      driveSetState("salvando…", true);
+      try{ driveBridge.backup(text); }
+      catch(err){ driveSetState("não conectado", false); }
+    }).catch(function(){ alert("Não foi possível criar o backup."); });
+  });
+  var btnDriveRestoreEl = document.getElementById("btnDriveRestore");
+  if(btnDriveRestoreEl) btnDriveRestoreEl.addEventListener("click", function(){
+    if(!driveBridge){ alert("Drive indisponível nesta versão."); return; }
+    if(!confirm("Restaurar o backup do Google Drive? Os dados atuais serão substituídos.")) return;
+    driveStart("restore");
+  });
+  var btnDriveDisconnectEl = document.getElementById("btnDriveDisconnect");
+  if(btnDriveDisconnectEl) btnDriveDisconnectEl.addEventListener("click", function(){
+    if(!driveBridge) return;
+    try{ driveBridge.disconnect(); }catch(err){}
+    driveSetState("não conectado", false);
+  });
+  if(driveBridge){
+    try{ driveBridge.status(); }catch(err){}
+  }else{
+    driveSetState("indisponível nesta versão", false);
+  }
 
   $("#btnExport").addEventListener("click", function(){
     var name = "diarias-backup-" + todayISO() + ".diarias";
