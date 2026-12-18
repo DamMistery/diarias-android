@@ -157,7 +157,7 @@ public class DriveBridge {
         AuthorizationClient client = Identity.getAuthorizationClient(act);
         AuthorizationRequest.Builder builder = AuthorizationRequest.builder()
                 .setRequestedScopes(scopes);
-        if (silent) builder.requestOfflineAccess();
+        // offline access não usado (token via AuthorizationClient)
         client.authorize(builder.build())
                 .addOnSuccessListener(result -> {
                     if (result.hasResolution()) {
