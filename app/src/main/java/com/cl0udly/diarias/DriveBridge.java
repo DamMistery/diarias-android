@@ -2,6 +2,7 @@ package com.cl0udly.diarias;
 
 import android.accounts.Account;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.IntentSender;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
