@@ -14,6 +14,12 @@ android {
         versionName '2.7'
     }
 
+    packaging {
+        resources {
+            excludes += ['META-INF/INDEX.LIST']
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
