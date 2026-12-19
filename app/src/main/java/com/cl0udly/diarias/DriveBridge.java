@@ -13,8 +13,8 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.Identity;
 import com.google.android.gms.common.api.Scope;
 import com.google.android.gms.tasks.Task;
-import com.google.api.client.extensions.android.http.AndroidHttp;
-import com.google.api.client.googleapis.extensions.android.gms.auth.GoogleAccountCredential;
+import com.google.api.client.http.HttpTransport;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import com.google.api.client.http.AbstractInputStreamContent;
 import com.google.api.client.http.ByteArrayContent;
@@ -183,12 +183,11 @@ public class DriveBridge {
                 try {
                     String email = fetchEmail(token);
                     account = new Account(email == null ? "conta" : email, "com.google");
-                    GoogleAccountCredential cred = GoogleAccountCredential.usingOAuth2(
-                            host.activity(),
-                            Collections.singleton(DriveScopes.DRIVE_APPDATA));
-                    cred.setAccessToken(token);
+                    com.google.api.client.googleapis.auth.oauth2.GoogleCredential cred =
+                            new com.google.api.client.googleapis.auth.oauth2.GoogleCredential().setAccessToken(token);
+                    HttpTransport transport = new NetHttpTransport();
                     drive = new Drive.Builder(
-                            AndroidHttp.newCompatibleTransport(),
+                            transport,
                             GsonFactory.getDefaultInstance(),
                             cred)
                             .setApplicationName("Minhas finanças")
