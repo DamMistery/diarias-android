@@ -1284,6 +1284,7 @@
       if(a.falta){ falta += faltaDiscount(d); faltaDays++; }
     });
     base = round2(base); extra = round2(extra); falta = round2(falta);
+    var esperado = round2(base + extra - falta);
     var baseRec;
     if(state.salaryRec && state.salaryRec[key] != null){
       baseRec = Number(state.salaryRec[key]) || 0;
@@ -1293,20 +1294,35 @@
       baseRec = key < todayISO().slice(0, 7) ? base : 0;
     }
     baseRec = round2(baseRec);
-    // Extra é do salário do mês: recebido na mesma proporção do salário fixo (sem base, fica pendente)
-    var extraRec = base > 0 ? round2(extra * (baseRec / base)) : 0;
-    return { base: base, baseRec: baseRec, basePend: round2(base - baseRec), extra: extra, extraRec: extraRec, extraPend: round2(extra - extraRec), falta: falta, faltaDays: faltaDays, net: round2(base + extra - falta), netPaid: round2(baseRec + extraRec - falta) };
+    // Extra: recebido REAL lançado pelo usuário (rec por item), exista ou não salário base
+    var extraRec = 0;
+    Object.keys(state.adjusts || {}).forEach(function(d){
+      if(d.slice(0, 7) !== key) return;
+      extraRec += salRecOf(state.adjusts[d]);
+    });
+    extraRec = round2(extraRec);
+    if(extraRec > extra) extraRec = extra;
+    // Esperado = fixo + extras - descontos. Recebido = fixo recebido + extra REAL recebido.
+    // Ainda falta (conjunto) = esperado - recebido, nunca negativo; falta reduz o esperado uma única vez.
+    var recebidoTot = round2(baseRec + extraRec);
+    var esperadoNom = esperado < 0 ? 0 : esperado;
+    var aindaFalta = round2(esperadoNom - recebidoTot);
+    if(aindaFalta < 0) aindaFalta = 0;
+    return { base: base, baseRec: baseRec, basePend: round2(base - baseRec), extra: extra, extraRec: round2(extraRec), extraPend: round2(extra - extraRec), falta: falta, faltaDays: faltaDays, net: round2(recebidoTot + aindaFalta), netPaid: recebidoTot, pend: aindaFalta };
   }
   function salaryAll(){
     var keys = {};
     Object.keys(state.salaryBase || {}).forEach(function(k){ keys[k] = true; });
     Object.keys(state.adjusts || {}).forEach(function(d){ keys[d.slice(0, 7)] = true; });
-    var out = { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
+    var out = { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0, pend:0 };
     Object.keys(keys).forEach(function(k){
       var m = salaryForMode(k);
-      out.base += m.base; out.baseRec += m.baseRec || 0; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net; out.netPaid += m.netPaid;
+      out.base += m.base; out.baseRec += m.baseRec || 0; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net; out.netPaid += m.netPaid; out.pend += (m.pend || 0);
     });
-    out.base = round2(out.base); out.baseRec = round2(out.baseRec); out.basePend = round2(out.base - out.baseRec); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta); out.net = round2(out.net); out.netPaid = round2(out.netPaid);
+    out.base = round2(out.base); out.baseRec = round2(out.baseRec); out.basePend = round2(out.base - out.baseRec); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta);
+    out.netPaid = round2(out.baseRec + out.extraRec);
+    out.pend = round2(out.pend);
+    out.net = round2(out.netPaid + out.pend);
     return out;
   }
 
@@ -1482,7 +1498,7 @@
   function salaryForMode(key){
     var sm = salaryMonth(key);
     if((prefs.incomeMode || "hibrido") === "diarias"){
-      return { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0 };
+      return { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0, pend:0 };
     }
     return sm;
   }
@@ -1600,7 +1616,9 @@
     var pend = 0, paid = 0;
     var modeH = prefs.incomeMode || "hibrido";
     if(modeH !== "salario"){
+      var _todayH = todayISO();
       state.entries.forEach(function(e){
+        if(e.date > _todayH) return;
         var remH = remainingOf(e);
         if(remH > 0.004){ paid += paidOf(e); pend += remH; }
       });
@@ -1611,9 +1629,9 @@
       Object.keys(state.adjusts || {}).forEach(function(d){ salKeysH[d.slice(0, 7)] = true; });
       Object.keys(salKeysH).forEach(function(k){
         var smH = salaryForMode(k);
-        if(smH.basePend > 0.004 || smH.extraPend > 0.004){
+        if((smH.pend || 0) > 0.004){
           paid += smH.netPaid;
-          pend += smH.extraPend + smH.basePend;
+          pend += smH.pend;
         }
       });
     }
@@ -1725,7 +1743,7 @@
         var smR = salaryMonth(g.key);
         var salTotR = round2(smR.base + smR.extra);
         var salRecR = round2(smR.baseRec + smR.extraRec);
-        var salPendR = round2(salTotR - salRecR);
+        var salPendR = round2(smR.pend != null ? smR.pend : salTotR - salRecR);
         var chipR = '<button type="button" class="chip ' + (salPendR <= 0.004 ? "pago" : salRecR > 0.004 ? "parcial" : "pendente") + ' chip-btn" data-sbact="togglepay" data-sbkey="' + esc(g.key) + '" aria-label="' + (salPendR <= 0.004 ? "Reabrir salário" : "Marcar salário como pago") + '">' +
           (salPendR <= 0.004 ? "Pago" : salRecR > 0.004 ? "Parcial" : "Pendente") + '</button>';
         var payLineR = "";
@@ -1852,9 +1870,11 @@
     return { start: isoOf(y, m, 1), end: isoOf(c.getFullYear(), c.getMonth(), 1), key: geralMonthKey() };
   }
   function finMonth(key){
+    var _today = todayISO();
     var dTotal = 0, dPaid = 0, dPend = 0;
     state.entries.forEach(function(e){
       if(e.date.slice(0, 7) !== key) return;
+      if(e.date > _today) return;
       dTotal += totalOf(e); dPaid += paidOf(e); dPend += remainingOf(e);
     });
     var mode = prefs.incomeMode || "hibrido";
@@ -1873,8 +1893,9 @@
     catOrder.sort(function(a, b){ return catMap[b] - catMap[a]; });
     Object.keys(catMap).forEach(function(c){ catMap[c] = round2(catMap[c]); });
     if(mode === "salario"){ dPaid = 0; dPend = 0; }
-    var entrou = round2(dPaid + sal.baseRec + sal.extraRec - sal.falta);
-    var aReceber = round2(dPend + sal.extraPend + sal.basePend);
+    var entrou = round2(dPaid + sal.baseRec + sal.extraRec);
+    if(entrou < 0) entrou = 0;
+    var aReceber = round2(dPend + (sal.pend || 0));
     var saiu = round2(gPaid);
     var aPagar = round2(gPend);
     var saldo = round2(entrou - saiu);
@@ -1885,27 +1906,32 @@
   }
   function finRangeAgg(){
     var r = finRange();
+    var _todayR = todayISO();
     var dTotal = 0, dPaid = 0, dPend = 0;
     state.entries.forEach(function(e){
       if(e.date < r.start || e.date >= r.end) return;
+      if(e.date > _todayR) return;
       dTotal += totalOf(e); dPaid += paidOf(e); dPend += remainingOf(e);
     });
     var mode = prefs.incomeMode || "hibrido";
-    var base = 0, baseRec = 0, basePend = 0, extra = 0, extraRec = 0, extraPend = 0, falta = 0, faltaDays = 0;
+    var base = 0, baseRec = 0, basePend = 0, extra = 0, extraRec = 0, extraPend = 0, falta = 0, faltaDays = 0, pendSum = 0;
     if(mode !== "diarias"){
       Object.keys(state.salaryBase || {}).forEach(function(k){
         if((k + "-01") < r.start || (k + "-01") >= r.end) return;
         var sm = salaryMonth(k);
-        base += sm.base; baseRec += sm.baseRec; basePend += sm.basePend;
-        extraRec += sm.extraRec;
+        base += sm.base; baseRec += sm.baseRec; basePend += sm.basePend; pendSum += (sm.pend || 0);
+        /* extraRec entra abaixo, por item (real), não por proporção */
       });
       Object.keys(state.adjusts || {}).forEach(function(d){
         if(d < r.start || d >= r.end) return;
         var a = state.adjusts[d];
         if(!a) return;
         extra += Number(a.extra) || 0;
+        extraRec += salRecOf(a);
         if(a.falta){ falta += faltaDiscount(d); faltaDays++; }
       });
+      extraRec = round2(extraRec);
+      if(extraRec > extra) extraRec = extra;
     }
     extraPend = round2(extra - extraRec);
     if(extraPend < 0) extraPend = 0;
@@ -1923,14 +1949,19 @@
     catOrder.sort(function(a, b){ return catMap[b] - catMap[a]; });
     Object.keys(catMap).forEach(function(c){ catMap[c] = round2(catMap[c]); });
     if(mode === "salario"){ dPaid = 0; dPend = 0; }
-    var salNetPaid = round2(baseRec + extraRec - falta);
+    var salNetPaid = round2(baseRec + extraRec);
     var entrou = round2(dPaid + salNetPaid);
+    if(entrou < 0) entrou = 0;
     var aReceber = round2(dPend + basePend + extraPend);
+    if(mode !== "diarias"){
+      var _espR = round2(entrou + pendSum + round2(dPend - dPend));
+      aReceber = round2(dPend + pendSum);
+    }
     var saiu = round2(gPaid), aPagar = round2(gPend);
     return { key: r.key, start: r.start, end: r.end, dTotal: round2(dTotal), dPaid: round2(dPaid), dPend: round2(dPend),
       base: round2(base), baseRec: round2(baseRec), basePend: round2(basePend),
       extra: round2(extra), extraRec: round2(extraRec), extraPend: round2(extraPend),
-      falta: round2(falta), faltaDays: faltaDays, salNetPaid: salNetPaid,
+      falta: round2(falta), faltaDays: faltaDays, salNetPaid: salNetPaid, pend: round2(pendSum),
       gTotal: round2(gTotal), gPaid: round2(gPaid), gPend: round2(gPend),
       catMap: catMap, catOrder: catOrder,
       entrou: entrou, aReceber: aReceber, saiu: saiu, aPagar: aPagar,
@@ -1970,7 +2001,7 @@
     if(showSalario){
       Object.keys(state.salaryBase || {}).forEach(function(k){
         var sm = salaryMonth(k);
-        var pend = round2(sm.basePend + sm.extraPend);
+        var pend = round2(sm.pend || 0);
         if(!(pend > 0.004)) return;
         pendSalarioTot += pend;
         pendMonths[k] = true;
@@ -2036,7 +2067,7 @@
             var hasBase = !!(state.salaryBase && state.salaryBase[k]);
             if(hasBase){
               var smI = salaryMonth(k);
-              var pendI = round2(smI.basePend + smI.extraPend);
+              var pendI = round2(smI.pend || 0);
               if(pendI > 0.004){
                 var recI = round2(smI.baseRec + smI.extraRec);
                 items.push('<div class="fin-row"><span class="lb">' + esc(dateLabel(k + "-01")) + " · Salário" +
@@ -2095,6 +2126,7 @@
       if(showDiaria){
         var dTot = 0, dRec = 0, dFalta = 0, dQty = 0;
         state.entries.forEach(function(e){
+          if(e.date > today) return;
           dTot += totalOf(e); dRec += paidOf(e); dFalta += remainingOf(e); dQty += Number(e.qty) || 0;
         });
         dTot = round2(dTot); dRec = round2(dRec); dFalta = round2(dFalta); dQty = round2(dQty);
@@ -2108,7 +2140,8 @@
       if(showSalario){
         var sAll = salaryAll();
         var salEsperado = round2(sAll.base + sAll.extra - sAll.falta);
-        var salFaltaPend = round2(sAll.basePend + sAll.extraPend);
+        var salFaltaPend = round2(sAll.pend != null ? sAll.pend : (sAll.net - sAll.baseRec - sAll.extraRec));
+        if(salFaltaPend < 0) salFaltaPend = 0;
         var salRecTot = round2(sAll.baseRec + sAll.extraRec);
         var pS = finPct100(salRecTot, salEsperado);
         cHtml += '<div class="fin-sec">Salário</div>';
