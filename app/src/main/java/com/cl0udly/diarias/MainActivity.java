@@ -118,6 +118,25 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openLocalBackup() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES,
+                            new String[]{BACKUP_MIME, "application/json", "text/plain", "application/octet-stream"});
+                    try {
+                        startActivityForResult(intent, REQ_OPEN_BACKUP);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public String takePendingBackup() {
             String text = pendingImport;
             pendingImport = null;
