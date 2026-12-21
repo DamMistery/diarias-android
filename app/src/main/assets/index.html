@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'self'">
 <meta name="theme-color" content="#2f7df6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -268,6 +268,13 @@
 
   .btn-recebi{margin-top:12px;width:100%;height:46px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;font-size:15px;font-weight:700}
   .btn-recebi:active{transform:scale(.985)}
+  .btn-lancar{margin-top:10px;width:100%;height:46px;border-radius:12px;background:#fff;border:1px solid rgba(255,255,255,.65);color:var(--accent-d);font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+  .btn-lancar:active{transform:scale(.985)}
+  .btn-desconto-home{margin-top:8px;width:100%;height:40px;border-radius:12px;background:transparent;border:1px dashed rgba(255,255,255,.55);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit}
+  .lanc-seg{background:var(--accent-soft);border:1px solid var(--line);margin:0 0 14px}
+  .lanc-seg button{color:var(--muted)}
+  .lanc-seg button.active{background:var(--accent);color:#fff}
+  .disc-hint{font-size:12.5px;color:var(--muted);line-height:1.45;margin:6px 0 0}
 
   .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
   .cal-head h2{flex:1;text-align:center;margin:0;font-size:16px;text-transform:capitalize}
@@ -487,7 +494,7 @@
   .pal-cur{color:var(--muted);font-weight:600}
   .pal-drawer .swatches{margin-top:8px}
 
-  /* v2.7: Lançar por esboço + Resumo por período */
+  /* v3.0: lançamento rápido, descontos no trabalho e atualização imediata */
   .lanc-title{margin-top:0}
   .lanc-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .lanc-grid2 select{width:100%;font-size:16px;font-family:inherit;color:var(--ink);border:1px solid var(--line);background:var(--input);border-radius:11px;padding:11px 12px;outline:none}
@@ -528,6 +535,8 @@
   details.res-details[open] summary::after{content:" \u25B4"}
   .res-check{font-size:12.5px;color:var(--muted);margin:8px 0 0}
   .res-check b{color:var(--ink)}
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -579,6 +588,8 @@
       </div>
     </div>
     <button type="button" class="btn-recebi" id="btnRecebi">Recebi um valor</button>
+    <button type="button" class="btn-lancar" id="btnLancarHome">Lançar diária ou salário</button>
+    <button type="button" class="btn-desconto-home" id="btnDescontoHome">Registrar desconto no trabalho</button>
   </section>
 
 <section class="card merged-next">
@@ -594,7 +605,7 @@
     <div class="mes-total-row">
       <div>
         <div class="lbl" style="margin-top:10px">Total do mês</div>
-        <div class="gas-total" id="salNet">R$ 0,00</div>
+        <div class="gas-total" id="salNet">R$ 0,00</div><p class="hint" id="salNetHint" style="margin:2px 0 0"></p>
       </div>
       <div class="mes-gastos">
         <div class="lbl">Gastos</div>
@@ -608,7 +619,13 @@
     <section id="mainLanc" style="display:none">
   <section class="card">
     <h2 class="lanc-title">Renda</h2>
+    <div class="income-seg lanc-seg" id="lancModeSeg" role="tablist" aria-label="Lançar diárias ou salário">
+      <button type="button" id="lancImDiarias" data-imode="diarias" aria-selected="false">Diárias</button>
+      <button type="button" id="lancImSalario" data-imode="salario" aria-selected="false">Salário</button>
+      <button type="button" id="lancImHibrido" data-imode="hibrido" aria-selected="true">Os dois</button>
+    </div>
     <form id="form" autocomplete="off">
+      <div id="lancDiariaWrap">
       <h3 style="margin:4px 0 8px">Nova diária</h3>
       <div class="lanc-grid2">
         <fieldset>
@@ -625,6 +642,8 @@
         <input type="text" id="fUnit" inputmode="decimal" placeholder="Ex.: 120,00" autocomplete="off">
         <div class="quick-chips" id="quickValues"></div>
       </fieldset>
+      </div>
+      <div id="lancSalarioWrap">
       <h3 style="margin:16px 0 8px">Salário</h3>
       <div class="lanc-grid2">
         <fieldset>
@@ -642,6 +661,7 @@
       </fieldset>
       <button type="button" class="falta-toggle" id="salFaltaBtn" aria-pressed="false"><span class="ft-box" id="salFaltaBox"></span><span>Faltei neste dia (desconta a diária)</span></button>
       <input type="checkbox" id="salFalta" hidden>
+      </div>
       <fieldset class="mt">
         <label for="fNota">Detalhes / Obs. (opcional)</label>
         <input type="text" id="fNota" maxlength="80" placeholder="Ex.: Obra Centro">
@@ -652,12 +672,43 @@
   </section>
 
   <div class="filters" id="filters">
-    <button data-f="todas" class="active">Todas</button>
-    <button data-f="pendente">A receber</button>
-    <button data-f="pago">Recebidas</button>
+    <button type="button" data-f="todas" class="active" aria-pressed="true">Todas</button>
+    <button type="button" data-f="pendente" aria-pressed="false">A receber</button>
+    <button type="button" data-f="pago" aria-pressed="false">Recebidas</button>
   </div>
 
   <div id="lista">  </div>
+
+  <section class="card" id="descontoCard">
+    <h2 id="discFormTitle">Desconto no trabalho</h2>
+    <p class="disc-hint">Use para consumo abatido pelo empregador (ex.: refeição no restaurante onde você trabalha). Esse valor <b>reduz o que você ainda tem a receber</b> e <b>não</b> entra como gasto comum, para não contar duas vezes. Gasto comum é o que você paga do bolso e desconta do saldo/salário na tela inicial e no Resumo.</p>
+    <form id="discForm" autocomplete="off">
+      <div class="lanc-grid2" style="margin-top:10px">
+        <fieldset>
+          <label for="discDate">Data</label>
+          <input type="date" id="discDate">
+        </fieldset>
+        <fieldset>
+          <label for="discValor">Valor do desconto (R$)</label>
+          <input type="text" id="discValor" inputmode="decimal" placeholder="Ex.: 25,00" autocomplete="off">
+        </fieldset>
+      </div>
+      <fieldset class="mt">
+        <label for="discDesc">Descrição</label>
+        <input type="text" id="discDesc" maxlength="80" placeholder="Ex.: Almoço no restaurante" autocomplete="off">
+      </fieldset>
+      <fieldset class="mt">
+        <label for="discTarget">Descontar de</label>
+        <select id="discTarget" style="width:100%;font-size:16px;font-family:inherit;color:var(--ink);border:1px solid var(--line);background:var(--input);border-radius:11px;padding:11px 12px;outline:none">
+          <option value="diaria">Diárias (abate do a receber das diárias)</option>
+          <option value="salario">Salário (abate do salário esperado)</option>
+        </select>
+      </fieldset>
+      <button type="submit" class="btn-primary" id="discSubmit" style="margin-top:12px">Registrar desconto</button>
+      <button type="button" class="btn-ghost" id="discCancel">Cancelar edição</button>
+    </form>
+    <div id="discLista" style="margin-top:12px"></div>
+  </section>
   </section><!-- fecha mainLanc -->
 
   <section id="mainCal" style="display:none">
@@ -814,7 +865,7 @@
 
   <section id="mainGeral" style="display:none">
   <section class="card">
-    <h2>Ainda tenho para receber</h2>
+    <h2 id="finPendTitle">Ainda tenho para receber</h2>
     <div class="res-big fin-warn" id="finPendTotal">R$ 0,00</div>
     <p class="hint" id="finPendScope" style="margin-top:2px">De todos os meses</p>
     <p class="hint" id="finPendSplit" style="margin-top:2px"></p>
@@ -882,6 +933,7 @@
       <p>O recebimento é atribuído ao mês da diária/salário, não ao dia em que o dinheiro caiu. Sobrou até agora = recebido referente ao mês − gastos pagos do mês. Extras são pagos junto com o salário do mês.</p>
       <h4>Taxa de economia e comprometimento</h4>
       <p>Taxa de economia = sobrou ÷ recebido do mês. Comprometimento = gastos pagos ÷ recebido do mês. Sem recebimento no mês, aparecem “—” para não dividir por zero.</p>
+      <p>Gastos comuns pagos descontam do saldo (e do total do mês na tela inicial, inclusive no modo Salário). Desconto no trabalho é diferente: é o consumo abatido pelo empregador; ele reduz o a receber da diária ou o salário esperado e não entra de novo como gasto, para não contar duas vezes.</p>
       <p class="hint">O seletor “Contando” (Diárias / Salário / Os dois) vale para a aba Resumo inteira e é o mesmo do restante do app.</p>
     </div>
     <button type="button" class="btn-primary" id="finHelpOk" style="margin-top:6px">Entendi</button>
@@ -976,15 +1028,15 @@
     </div>
   </section>
 
-  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v2.7</p>
+  <p class="foot-note">Seus dados ficam salvos neste aparelho.<br>Cl0udly · v3.0</p>
   </section><!-- fecha mainConfig -->
 </div>
 
 
 <nav class="hotbar" id="hotbar" aria-label="Navegação principal">
-  <button type="button" class="hotbtn active" id="tabDash" aria-label="Dashboard" data-tab="dash">
+  <button type="button" class="hotbtn active" id="tabDash" aria-label="Início" data-tab="dash">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
-    <span id="hotDashLabel">Dashboard</span>
+    <span id="hotDashLabel">Início</span>
   </button>
   <button type="button" class="hotbtn" id="tabLanc" aria-label="Lançar diárias e salário" data-tab="lanc">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -1175,6 +1227,70 @@
     });
     return dedupeIds(out);
   }
+  function normalizeDiscount(e){
+    if(!e || typeof e !== "object") return null;
+    var date = String(e.date == null ? "" : e.date).trim().slice(0, 10);
+    if(!validDateStr(date)) return null;
+    var value = Number(e.value);
+    if(!isFinite(value) || !(value > 0) || value > MAX_UNIT) return null;
+    var desc = String(e.desc == null ? "" : e.desc).trim().slice(0, 80) || "Desconto no trabalho";
+    var target = e.target === "salario" ? "salario" : "diaria";
+    var sid = safeId(e.id);
+    return { id: sid || uid(), date: date, desc: desc, value: round2(value), target: target };
+  }
+  function normalizeDiscounts(list){
+    var out = [];
+    (Array.isArray(list) ? list : []).slice(0, MAX_EXPENSES).forEach(function(x){
+      var n = normalizeDiscount(x);
+      if(n) out.push(n);
+    });
+    return dedupeIds(out);
+  }
+  function discountsOf(target, key){
+    return (state.discounts || []).filter(function(d){
+      return d.target === target && (!key || d.date.slice(0, 7) === key);
+    });
+  }
+  function discountSum(target, key){
+    var t = 0;
+    discountsOf(target, key).forEach(function(d){ t += d.value; });
+    return round2(t);
+  }
+  var discAllocCache = null;
+  function invalidateDiscAlloc(){ discAllocCache = null; }
+  /* Desconto de diária: abatido das diárias mais antigas ainda não quitadas em dinheiro.
+     Assim: total bruto = recebido em dinheiro + desconto aplicado + ainda falta. */
+  function discAllocMap(){
+    if(discAllocCache) return discAllocCache;
+    var map = {}, applied = 0, totalDisc = 0;
+    var discs = discountsOf("diaria").slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.id < b.id ? -1 : 1;
+    });
+    discs.forEach(function(d){ totalDisc += d.value; });
+    var ordered = state.entries.slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.id < b.id ? -1 : 1;
+    });
+    var leftByEntry = {};
+    ordered.forEach(function(e){ leftByEntry[e.id] = round2(Math.max(0, totalOf(e) - paidOf(e))); });
+    discs.forEach(function(d){
+      var left = round2(d.value);
+      ordered.forEach(function(e){
+        if(left <= 0.004) return;
+        var avail = leftByEntry[e.id] || 0;
+        if(avail <= 0.004) return;
+        var use = round2(Math.min(avail, left));
+        map[e.id] = round2((map[e.id] || 0) + use);
+        leftByEntry[e.id] = round2(avail - use);
+        left = round2(left - use);
+        applied = round2(applied + use);
+      });
+    });
+    discAllocCache = { map: map, applied: round2(applied), total: round2(totalDisc), unapplied: round2(Math.max(0, totalDisc - applied)) };
+    return discAllocCache;
+  }
+  function discAllocOf(e){ return discAllocMap().map[e.id] || 0; }
   function normalizeCats(list){
     var out = [];
     if(Array.isArray(list)){
@@ -1274,7 +1390,8 @@
       if(a.falta){ falta += faltaDiscount(d); faltaDays++; }
     });
     base = round2(base); extra = round2(extra); falta = round2(falta);
-    var esperado = round2(base + extra - falta);
+    var desconto = discountSum("salario", key);
+    var esperado = round2(base + extra - falta - desconto);
     var baseRec;
     if(state.salaryRec && state.salaryRec[key] != null){
       baseRec = Number(state.salaryRec[key]) || 0;
@@ -1298,18 +1415,19 @@
     var esperadoNom = esperado < 0 ? 0 : esperado;
     var aindaFalta = round2(esperadoNom - recebidoTot);
     if(aindaFalta < 0) aindaFalta = 0;
-    return { base: base, baseRec: baseRec, basePend: round2(base - baseRec), extra: extra, extraRec: round2(extraRec), extraPend: round2(extra - extraRec), falta: falta, faltaDays: faltaDays, net: round2(recebidoTot + aindaFalta), netPaid: recebidoTot, pend: aindaFalta };
+    return { base: base, baseRec: baseRec, basePend: round2(base - baseRec), extra: extra, extraRec: round2(extraRec), extraPend: round2(extra - extraRec), falta: falta, faltaDays: faltaDays, desconto: desconto, esperado: esperadoNom, net: round2(recebidoTot + aindaFalta), netPaid: recebidoTot, pend: aindaFalta };
   }
   function salaryAll(){
     var keys = {};
     Object.keys(state.salaryBase || {}).forEach(function(k){ keys[k] = true; });
     Object.keys(state.adjusts || {}).forEach(function(d){ keys[d.slice(0, 7)] = true; });
-    var out = { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0, pend:0 };
+    discountsOf("salario").forEach(function(d){ keys[d.date.slice(0, 7)] = true; });
+    var out = { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, desconto:0, net:0, netPaid:0, pend:0 };
     Object.keys(keys).forEach(function(k){
       var m = salaryForMode(k);
-      out.base += m.base; out.baseRec += m.baseRec || 0; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.net += m.net; out.netPaid += m.netPaid; out.pend += (m.pend || 0);
+      out.base += m.base; out.baseRec += m.baseRec || 0; out.extra += m.extra; out.extraRec += m.extraRec; out.falta += m.falta; out.faltaDays += m.faltaDays; out.desconto += m.desconto || 0; out.net += m.net; out.netPaid += m.netPaid; out.pend += (m.pend || 0);
     });
-    out.base = round2(out.base); out.baseRec = round2(out.baseRec); out.basePend = round2(out.base - out.baseRec); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta);
+    out.base = round2(out.base); out.baseRec = round2(out.baseRec); out.basePend = round2(out.base - out.baseRec); out.extra = round2(out.extra); out.extraRec = round2(out.extraRec); out.extraPend = round2(out.extra - out.extraRec); out.falta = round2(out.falta); out.desconto = round2(out.desconto);
     out.netPaid = round2(out.baseRec + out.extraRec);
     out.pend = round2(out.pend);
     out.net = round2(out.netPaid + out.pend);
@@ -1334,10 +1452,10 @@
         var cats = normalizeCats(s.catNames);
         expenses.forEach(function(e){ if(cats.indexOf(e.cat) < 0 && cats.length < 30) cats.push(e.cat); });
         var valor = Number(s.valor);
-        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries, expenses: expenses, catNames: cats, salaryBase: normalizeSalaryBase(s.salaryBase), salaryRec: normalizeSalaryRec(s.salaryRec), adjusts: normalizeAdjusts(s.adjusts) };
+        return { valor: isFinite(valor) && valor >= 0 && valor <= MAX_UNIT ? valor : 120, entries: entries, expenses: expenses, catNames: cats, salaryBase: normalizeSalaryBase(s.salaryBase), salaryRec: normalizeSalaryRec(s.salaryRec), adjusts: normalizeAdjusts(s.adjusts), discounts: normalizeDiscounts(s.discounts) };
       }
     }catch(err){}
-    return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice(), salaryBase: {}, salaryRec: {}, adjusts: {} };
+    return { valor: 120, entries: [], expenses: [], catNames: DEFAULT_CATS.slice(), salaryBase: {}, salaryRec: {}, adjusts: {}, discounts: [] };
   }
   var undoStack = [], redoStack = [], histMute = false;
   function syncHistButtons(){
@@ -1346,13 +1464,14 @@
     if(r) r.disabled = !redoStack.length;
   }
   function saveState(){
+    invalidateDiscAlloc();
     try{
       var next = JSON.stringify(state);
       var prev = null;
       try{ prev = localStorage.getItem(KEY); }catch(err0){}
       if(!histMute){
         if(!prev){
-          prev = JSON.stringify({ valor: state.valor || 120, entries: [], expenses: [], catNames: state.catNames || [], salaryBase: {}, salaryRec: {}, adjusts: {} });
+          prev = JSON.stringify({ valor: state.valor || 120, entries: [], expenses: [], catNames: state.catNames || [], salaryBase: {}, salaryRec: {}, adjusts: {}, discounts: [] });
         }
         if(prev && prev !== next){
           undoStack.push(prev);
@@ -1371,6 +1490,7 @@
     try{ localStorage.setItem(KEY, serialized); }
     catch(err){ histMute = false; return false; }
     state = loadState();
+    invalidateDiscAlloc();
     histMute = false;
     return true;
   }
@@ -1491,12 +1611,36 @@
         f.classList.toggle("active", modeAtual === m);
         f.setAttribute("aria-selected", modeAtual === m ? "true" : "false");
       }
+      var l = document.getElementById(m === "diarias" ? "lancImDiarias" : m === "salario" ? "lancImSalario" : "lancImHibrido");
+      if(l){
+        l.classList.toggle("active", modeAtual === m);
+        l.setAttribute("aria-selected", modeAtual === m ? "true" : "false");
+      }
     });
+    var dw = document.getElementById("lancDiariaWrap");
+    var sw = document.getElementById("lancSalarioWrap");
+    if(dw) dw.style.display = modeAtual === "salario" ? "none" : "";
+    if(sw) sw.style.display = modeAtual === "diarias" ? "none" : "";
+    var bl = document.getElementById("btnLancarHome");
+    if(bl) bl.textContent = modeAtual === "diarias" ? "Lançar diária" : modeAtual === "salario" ? "Lançar salário" : "Lançar diária ou salário";
+    var dt = document.getElementById("discTarget");
+    if(dt && !discEditingId && document.activeElement !== dt){
+      dt.value = modeAtual === "salario" ? "salario" : "diaria";
+    }
+  }
+  var discEditingId = null;
+  function setIncomeMode(m){
+    prefs.incomeMode = m;
+    savePrefs();
+    syncIncomeSeg();
+    var ic = $("#cfgIncome");
+    if(ic) ic.value = m;
+    render();
   }
   function salaryForMode(key){
     var sm = salaryMonth(key);
     if((prefs.incomeMode || "hibrido") === "diarias"){
-      return { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, net:0, netPaid:0, pend:0 };
+      return { base:0, baseRec:0, basePend:0, extra:0, extraRec:0, extraPend:0, falta:0, faltaDays:0, desconto:0, esperado:0, net:0, netPaid:0, pend:0 };
     }
     return sm;
   }
@@ -1593,7 +1737,7 @@
   }
   function totalOf(e){ return round2(e.qty * e.unit); }
   function paidOf(e){ return round2(e.pagoValor || 0); }
-  function remainingOf(e){ return round2(Math.max(0, totalOf(e) - paidOf(e))); }
+  function remainingOf(e){ return round2(Math.max(0, totalOf(e) - paidOf(e) - discAllocOf(e))); }
   function isPaid(e){ return remainingOf(e) <= 0.004; }
   function isPartial(e){ return !isPaid(e) && paidOf(e) > 0.004; }
 
@@ -1607,10 +1751,14 @@
   }
 
   function render(){
+    invalidateDiscAlloc();
+    syncIncomeSeg();
     try{ renderGas(); }catch(err){}
     try{ renderSal(); }catch(err){}
     try{ renderGeral(); }catch(err){}
     try{ renderGrafico(); }catch(err){}
+    try{ renderDiscounts(); }catch(err){}
+    try{ fillCatSelect(); }catch(err){}
     var pend = 0, paid = 0;
     var modeH = prefs.incomeMode || "hibrido";
     if(modeH !== "salario"){
@@ -1641,19 +1789,20 @@
     if(tgEl) tgEl.textContent = money.format(round2(gTot));
 
     var dir = prefs.order === "asc" ? 1 : -1;
-    var list = state.entries.slice().sort(function(a,b){
+    var lancMode = prefs.incomeMode || "hibrido";
+    var list = (lancMode === "salario" ? [] : state.entries.slice()).sort(function(a,b){
       if(a.date !== b.date) return (a.date < b.date ? -1 : 1) * dir;
       return (a.id < b.id ? -1 : 1) * dir;
     });
     if(activeFilter === "pendente") list = list.filter(function(e){ return !isPaid(e); });
     if(activeFilter === "pago") list = list.filter(function(e){ return isPaid(e); });
 
-    var adjList = Object.keys(state.adjusts || {}).map(function(d){ return { date:d, adj:state.adjusts[d] }; });
+    var adjList = lancMode === "diarias" ? [] : Object.keys(state.adjusts || {}).map(function(d){ return { date:d, adj:state.adjusts[d] }; });
     if(activeFilter === "pendente") adjList = adjList.filter(function(x){ return salPendOf(x.adj) > 0.004; });
     if(activeFilter === "pago") adjList = adjList.filter(function(x){ return salIsPaid(x.adj); });
 
     var salaryKeys = [];
-    Object.keys(state.salaryBase || {}).forEach(function(k){
+    (lancMode === "diarias" ? [] : Object.keys(state.salaryBase || {})).forEach(function(k){
       var sm0 = salaryMonth(k);
       if(!(sm0.base > 0)) return;
       var tot0 = round2(sm0.base + sm0.extra), rec0 = round2(sm0.baseRec + sm0.extraRec);
@@ -1662,12 +1811,18 @@
       salaryKeys.push(k);
     });
 
+    if(lancMode !== "diarias"){
+      discountsOf("salario").forEach(function(d){
+        var k = d.date.slice(0, 7);
+        if(salaryKeys.indexOf(k) < 0 && salaryMonth(k).pend > 0.004 && activeFilter !== "pago") salaryKeys.push(k);
+      });
+    }
     var wrap = $("#lista");
     if(!list.length && !adjList.length && !salaryKeys.length){
       wrap.innerHTML = '<div class="empty">' + (
         state.entries.length || Object.keys(state.adjusts || {}).length
           ? "Nada neste filtro."
-          : "Nenhuma renda ainda.<br>Adicione a primeira diária ou ajuste acima."
+          : (lancMode === "salario" ? "Nenhum salário ainda.<br>Lance o salário acima." : lancMode === "diarias" ? "Nenhuma diária ainda.<br>Lance a primeira diária acima." : "Nenhuma renda ainda.<br>Adicione a primeira diária ou ajuste acima.")
       ) + "</div>";
       renderChart();
       refreshCal();
@@ -1699,6 +1854,12 @@
         byKey[k].pend = round2(byKey[k].pend + sm.basePend);
       }
     });
+    groups.forEach(function(g){
+      var discG = 0;
+      g.items.forEach(function(e){ discG += discAllocOf(e); });
+      if(lancMode !== "diarias") discG += discountSum("salario", g.key);
+      g.total = round2(g.total - discG);
+    });
     groups.sort(function(a, b){ return (a.key < b.key ? -1 : 1) * dir; });
 
     var html = "";
@@ -1717,10 +1878,14 @@
         var cls = isPaid(e) ? " done" : "";
         var chipCls = isPaid(e) ? " pago" : (isPartial(e) ? " parcial" : "");
         var chipTxt = isPaid(e) ? "Pago" : (isPartial(e) ? "Parcial" : "Pendente");
+        var discE = discAllocOf(e);
         var payLine = "";
-        if(pv > 0.004){
-          payLine = '<div class="entry-pay' + (isPaid(e) ? '' : ' partial') + '">Recebido ' +
-            money.format(pv) + (isPaid(e) ? '' : ' • falta ' + money.format(rem)) + '</div>';
+        if(pv > 0.004 || discE > 0.004){
+          var partsE = [];
+          if(pv > 0.004) partsE.push("Recebido " + money.format(pv));
+          if(discE > 0.004) partsE.push("desconto no trabalho " + money.format(discE));
+          payLine = '<div class="entry-pay' + (isPaid(e) ? '' : ' partial') + '">' + partsE.join(" • ") +
+            (isPaid(e) ? '' : ' • falta ' + money.format(rem)) + '</div>';
         }
         html += '<div class="entry' + cls + '">' +
           '<div class="entry-head"><span class="entry-date">' + dateLabel(e.date) + '</span>' +
@@ -1739,7 +1904,7 @@
       });
       if(!collapsed && salaryKeys.indexOf(g.key) >= 0){
         var smR = salaryMonth(g.key);
-        var salTotR = round2(smR.base + smR.extra);
+        var salTotR = round2(smR.esperado != null ? smR.esperado : smR.base + smR.extra - smR.falta - (smR.desconto || 0));
         var salRecR = round2(smR.baseRec + smR.extraRec);
         var salPendR = round2(smR.pend != null ? smR.pend : salTotR - salRecR);
         var chipR = '<button type="button" class="chip ' + (salPendR <= 0.004 ? "pago" : salRecR > 0.004 ? "parcial" : "pendente") + ' chip-btn" data-sbact="togglepay" data-sbkey="' + esc(g.key) + '" aria-label="' + (salPendR <= 0.004 ? "Reabrir salário" : "Marcar salário como pago") + '">' +
@@ -1749,7 +1914,7 @@
         html += '<div class="entry salfixo-item">' +
           '<div class="entry-head"><span class="entry-date">' + esc(dateLabel(g.key + "-01")) + '</span>' +
           '<span class="entry-valor">' + money.format(salTotR) + '</span></div>' +
-          '<div class="entry-meta">Salário fixo mensal' + (smR.extra > 0.004 ? " + extras " + money.format(smR.extra) : "") + (smR.falta > 0.004 ? " − faltas " + money.format(smR.falta) : "") + '</div>' +
+          '<div class="entry-meta">Salário do mês: fixo ' + money.format(smR.base) + (smR.extra > 0.004 ? " + extras " + money.format(smR.extra) : "") + (smR.falta > 0.004 ? " − faltas " + money.format(smR.falta) : "") + ((smR.desconto || 0) > 0.004 ? " − descontos no trabalho " + money.format(smR.desconto) : "") + '</div>' +
           payLineR +
           '<div class="entry-foot"><span class="chip tipo">Salário</span>' + chipR + '<span class="spacer"></span>' +
           (salPendR > 0.004 ? '<button class="link pay" data-sbact="pay" data-sbkey="' + esc(g.key) + '">+ Receb</button>' : "") +
@@ -1794,7 +1959,7 @@
     state.entries.forEach(function(e){
       var k = e.date.slice(0,7);
       if(!map[k]) map[k] = { total:0, paid:0 };
-      map[k].total += totalOf(e);
+      map[k].total += round2(totalOf(e) - discAllocOf(e));
       map[k].paid += paidOf(e);
     });
     var out = [];
@@ -1860,13 +2025,6 @@
     var n = MONTHS[m];
     return n.charAt(0).toUpperCase() + n.slice(1) + " de " + y;
   }
-  function finRange(){
-    var y = geralCursor.getFullYear(), m = geralCursor.getMonth();
-    if(finPeriod === "ano"){ return { start: y + "-01-01", end: (y + 1) + "-01-01", key: String(y) }; }
-    if(finPeriod === "tudo"){ return { start: "0000-01-01", end: "9999-12-31", key: "tudo" }; }
-    var c = new Date(y, m + 1, 1);
-    return { start: isoOf(y, m, 1), end: isoOf(c.getFullYear(), c.getMonth(), 1), key: geralMonthKey() };
-  }
   function finMonth(key){
     var _today = todayISO();
     var dTotal = 0, dPaid = 0, dPend = 0;
@@ -1894,78 +2052,15 @@
     var entrou = round2(dPaid + sal.baseRec + sal.extraRec);
     if(entrou < 0) entrou = 0;
     var aReceber = round2(dPend + (sal.pend || 0));
+    var discDiariaMes = mode === "salario" ? 0 : discountSum("diaria", key);
+    var discSalarioMes = mode === "diarias" ? 0 : discountSum("salario", key);
     var saiu = round2(gPaid);
     var aPagar = round2(gPend);
     var saldo = round2(entrou - saiu);
     var proj = round2(saldo + aReceber - aPagar);
     return { key: key, dTotal: round2(dTotal), dPaid: round2(dPaid), dPend: round2(dPend),
       sal: sal, gTotal: round2(gTotal), catMap: catMap, catOrder: catOrder, entrou: entrou, aReceber: aReceber, saiu: saiu,
-      aPagar: aPagar, saldo: saldo, proj: proj };
-  }
-  function finRangeAgg(){
-    var r = finRange();
-    var _todayR = todayISO();
-    var dTotal = 0, dPaid = 0, dPend = 0;
-    state.entries.forEach(function(e){
-      if(e.date < r.start || e.date >= r.end) return;
-      if(e.date > _todayR) return;
-      dTotal += totalOf(e); dPaid += paidOf(e); dPend += remainingOf(e);
-    });
-    var mode = prefs.incomeMode || "hibrido";
-    var base = 0, baseRec = 0, basePend = 0, extra = 0, extraRec = 0, extraPend = 0, falta = 0, faltaDays = 0, pendSum = 0;
-    if(mode !== "diarias"){
-      Object.keys(state.salaryBase || {}).forEach(function(k){
-        if((k + "-01") < r.start || (k + "-01") >= r.end) return;
-        var sm = salaryMonth(k);
-        base += sm.base; baseRec += sm.baseRec; basePend += sm.basePend; pendSum += (sm.pend || 0);
-      });
-      Object.keys(state.adjusts || {}).forEach(function(d){
-        if(d < r.start || d >= r.end) return;
-        var a = state.adjusts[d];
-        if(!a) return;
-        extra += Number(a.extra) || 0;
-        extraRec += salRecOf(a);
-        if(a.falta){ falta += faltaDiscount(d); faltaDays++; }
-      });
-      extraRec = round2(extraRec);
-      if(extraRec > extra) extraRec = extra;
-      Object.keys(state.adjusts || {}).forEach(function(d){
-        if(d < r.start || d >= r.end) return;
-        var mk = d.slice(0, 7);
-        if(state.salaryBase && state.salaryBase[mk]) return;
-        pendSum += salPendOf(state.adjusts[d]);
-      });
-      pendSum = round2(pendSum);
-    }
-    extraPend = round2(extra - extraRec);
-    if(extraPend < 0) extraPend = 0;
-    var gTotal = 0, gPaid = 0, gPend = 0;
-    var catMap = {}, catOrder = [];
-    state.expenses.forEach(function(e){
-      if(e.date < r.start || e.date >= r.end) return;
-      gTotal += e.value;
-      if(e.pago){
-        gPaid += e.value;
-        if(!catMap[e.cat]){ catMap[e.cat] = 0; catOrder.push(e.cat); }
-        catMap[e.cat] += e.value;
-      } else gPend += e.value;
-    });
-    catOrder.sort(function(a, b){ return catMap[b] - catMap[a]; });
-    Object.keys(catMap).forEach(function(c){ catMap[c] = round2(catMap[c]); });
-    if(mode === "salario"){ dPaid = 0; dPend = 0; }
-    var salNetPaid = round2(baseRec + extraRec);
-    var entrou = round2(dPaid + salNetPaid);
-    if(entrou < 0) entrou = 0;
-    var aReceber = round2(dPend + pendSum);
-    var saiu = round2(gPaid), aPagar = round2(gPend);
-    return { key: r.key, start: r.start, end: r.end, dTotal: round2(dTotal), dPaid: round2(dPaid), dPend: round2(dPend),
-      base: round2(base), baseRec: round2(baseRec), basePend: round2(basePend),
-      extra: round2(extra), extraRec: round2(extraRec), extraPend: round2(extraPend),
-      falta: round2(falta), faltaDays: faltaDays, salNetPaid: salNetPaid, pend: round2(pendSum),
-      gTotal: round2(gTotal), gPaid: round2(gPaid), gPend: round2(gPend),
-      catMap: catMap, catOrder: catOrder,
-      entrou: entrou, aReceber: aReceber, saiu: saiu, aPagar: aPagar,
-      saldo: round2(entrou - saiu), proj: round2(entrou - saiu + aReceber - aPagar) };
+      aPagar: aPagar, saldo: saldo, proj: proj, discDiaria: discDiariaMes, discSalario: discSalarioMes, discTotal: round2(discDiariaMes + discSalarioMes) };
   }
   function finRow(label, sub, value, cls){
     return '<div class="fin-row"><span class="lb">' + esc(label) + (sub ? '<span class="sb">' + esc(sub) + '</span>' : "") +
@@ -2014,6 +2109,15 @@
         pendSalarioTot += pe;
         pendMonths[mk] = true;
       });
+      discountsOf("salario").forEach(function(d){
+        var mk2 = d.date.slice(0, 7);
+        if(state.salaryBase && state.salaryBase[mk2]) return;
+        var smD = salaryMonth(mk2);
+        if(smD.pend > 0.004 && !pendMonths[mk2]){
+          pendSalarioTot += smD.pend;
+          pendMonths[mk2] = true;
+        }
+      });
     }
     pendDiariaTot = round2(pendDiariaTot);
     pendSalarioTot = round2(pendSalarioTot);
@@ -2025,6 +2129,7 @@
       bigEl.classList.toggle("fin-warn", pendTotal > 0.004);
       bigEl.classList.toggle("fin-ok", pendTotal <= 0.004);
     }
+    setT("finPendTitle", pendTotal > 0.004 ? "Ainda tenho para receber" : "Nada para receber");
     setT("finPendScope", "De todos os meses");
     setT("finPendSplit", mode === "hibrido"
       ? "Diárias: " + money.format(pendDiariaTot) + " · Salário: " + money.format(pendSalarioTot)
@@ -2057,9 +2162,14 @@
                 var unit = round2(e.unit);
                 var meta = "Diária de " + money.format(unit);
                 if(e.nota) meta = esc(e.nota) + " · " + meta;
+                var discI = discAllocOf(e);
+                var sbI = [];
+                if(paid > 0.004) sbI.push("já recebi " + money.format(paid));
+                if(discI > 0.004) sbI.push("desconto no trabalho " + money.format(discI));
+                sbI.push("falta " + money.format(rem));
                 items.push('<div class="fin-row"><span class="lb">' + finShortDate(e.date) + " · " + meta +
-                  '<span class="sb">' + (paid > 0.004 ? "já recebi " + money.format(paid) + " · falta " + money.format(rem) : "ainda não recebi nada") + '</span></span>' +
-                  '<span class="vl">' + (paid > 0.004 ? '<span class="chip selo-parcial">Parcial</span> ' : "") + '<span class="fin-warn">' + money.format(rem) + '</span></span></div>');
+                  '<span class="sb">' + (paid > 0.004 || discI > 0.004 ? sbI.join(" · ") : "ainda não recebi nada") + '</span></span>' +
+                  '<span class="vl">' + (paid > 0.004 || discI > 0.004 ? '<span class="chip selo-parcial">Parcial</span> ' : "") + '<span class="fin-warn">' + money.format(rem) + '</span></span></div>');
                 subSum += rem; subQty += Number(e.qty) || 0;
               });
           }
@@ -2071,13 +2181,23 @@
               if(pendI > 0.004){
                 var recI = round2(smI.baseRec + smI.extraRec);
                 items.push('<div class="fin-row"><span class="lb">' + esc(dateLabel(k + "-01")) + " · Salário" +
-                  '<span class="sb">fixo + extras do mês · já recebi ' + money.format(recI) + ' · falta ' + money.format(pendI) + '</span></span>' +
+                  '<span class="sb">fixo + extras do mês' + ((smI.falta || 0) > 0.004 ? ' − faltas ' + money.format(smI.falta) : '') + ((smI.desconto || 0) > 0.004 ? ' − descontos no trabalho ' + money.format(smI.desconto) : '') + ' · já recebi ' + money.format(recI) + ' · falta ' + money.format(pendI) + '</span></span>' +
                   '<span class="vl">' + (recI > 0.004 ? '<span class="chip selo-parcial">Parcial</span> ' : "") + '<span class="fin-warn">' + money.format(pendI) + '</span></span></div>');
                 subSum += pendI;
               }
             }
+            if(!hasBase && discountSum("salario", k) > 0.004){
+              var smNB = salaryMonth(k);
+              if(smNB.pend > 0.004){
+                var recNB = round2(smNB.baseRec + smNB.extraRec);
+                items.push('<div class="fin-row"><span class="lb">' + esc(dateLabel(k + "-01")) + " · Salário" +
+                  '<span class="sb">extras − descontos no trabalho ' + money.format(smNB.desconto) + ' · já recebi ' + money.format(recNB) + ' · falta ' + money.format(smNB.pend) + '</span></span>' +
+                  '<span class="vl fin-warn">' + money.format(smNB.pend) + '</span></div>');
+                subSum += smNB.pend;
+              }
+            }
             Object.keys(state.adjusts || {}).sort().forEach(function(d){
-              if(d.slice(0, 7) !== k || hasBase) return;
+              if(d.slice(0, 7) !== k || hasBase || discountSum("salario", k) > 0.004) return;
               var pe = salPendOf(state.adjusts[d]);
               if(!(pe > 0.004)) return;
               var a = state.adjusts[d];
@@ -2123,29 +2243,33 @@
     var contaEl = document.getElementById("finConta");
     if(contaEl){
       var cHtml = "";
-      if(showDiaria){
+      if(showDiaria && (mode !== "hibrido" || state.entries.some(function(e){ return e.date <= today; }))){
         var dTot = 0, dRec = 0, dFalta = 0, dQty = 0;
         state.entries.forEach(function(e){
           if(e.date > today) return;
           dTot += totalOf(e); dRec += paidOf(e); dFalta += remainingOf(e); dQty += Number(e.qty) || 0;
         });
         dTot = round2(dTot); dRec = round2(dRec); dFalta = round2(dFalta); dQty = round2(dQty);
-        var pD = finPct100(dRec, dTot);
+        var discAplic = 0;
+        state.entries.forEach(function(e){ if(e.date <= today) discAplic += discAllocOf(e); });
+        discAplic = round2(discAplic);
+        var pD = finPct100(round2(dRec + discAplic), dTot);
         cHtml += '<div class="fin-sec">Diárias</div>';
         cHtml += finRow("Trabalhei", qtyText(dQty), dTot, "");
-        cHtml += finRow("Já recebi", pD + "% recebido", dRec, "fin-ok");
+        if(discAplic > 0.004) cHtml += finRow("Descontos no trabalho", "já abatidos do a receber", -discAplic, "fin-bad");
+        cHtml += finRow("Já recebi", pD + "% quitado (recebido + descontos)", dRec, "fin-ok");
         cHtml += '<div class="res-bar"><div class="res-bar-fill" style="width:' + pD + '%"></div></div>';
         cHtml += finRow("Ainda falta", "", dFalta, "fin-warn");
       }
-      if(showSalario){
+      if(showSalario && (mode !== "hibrido" || salaryAll().base > 0.004 || salaryAll().extra > 0.004 || salaryAll().desconto > 0.004 || salaryAll().falta > 0.004)){
         var sAll = salaryAll();
-        var salEsperado = round2(sAll.base + sAll.extra - sAll.falta);
-        var salFaltaPend = round2(sAll.basePend + sAll.extraPend);
+        var salEsperado = round2(Math.max(0, sAll.base + sAll.extra - sAll.falta - (sAll.desconto || 0)));
+        var salFaltaPend = round2(sAll.pend);
         var salRecTot = round2(sAll.baseRec + sAll.extraRec);
         var pS = finPct100(salRecTot, salEsperado);
         cHtml += '<div class="fin-sec">Salário</div>';
-        if(sAll.falta > 0.004){
-          cHtml += finRow("Salário de " + money.format(sAll.base) + " − falta de " + money.format(sAll.falta) + " = " + money.format(salEsperado) + " para receber no total", "", salEsperado, "");
+        if(sAll.falta > 0.004 || (sAll.desconto || 0) > 0.004){
+          cHtml += finRow("Salário de " + money.format(sAll.base) + (sAll.extra > 0.004 ? " + extras de " + money.format(sAll.extra) : "") + (sAll.falta > 0.004 ? " − falta de " + money.format(sAll.falta) : "") + ((sAll.desconto || 0) > 0.004 ? " − descontos no trabalho de " + money.format(sAll.desconto) : "") + " = " + money.format(salEsperado) + " para receber no total", "", salEsperado, "");
         }else{
           cHtml += finRow("Salário previsto", "", salEsperado, "");
         }
@@ -2154,7 +2278,7 @@
         cHtml += '<div class="res-bar"><div class="res-bar-sal-fill" style="width:' + pS + '%"></div></div>';
         cHtml += finRow("Ainda falta", "", salFaltaPend, "fin-warn");
       }
-      contaEl.innerHTML = cHtml || '<div class="empty">Sem lançamentos ate hoje.</div>';
+      contaEl.innerHTML = cHtml || '<div class="empty">Sem lançamentos até hoje.</div>';
     }
 
     /* 4) Como ficou [mês]? (só aqui tem seletor de mês) */
@@ -2167,8 +2291,9 @@
     if(mBody){
       var mHtml = "";
       mHtml += finRow("Recebido das diárias e do salário de " + mLabel + ":", "", fm.entrou, "fin-ok");
-      mHtml += finRow("Gastos já pagos:", "", fm.saiu, "fin-bad");
-      mHtml += finRow("Sobrou até agora:", "", fm.saldo, fm.saldo < -0.004 ? "fin-bad" : "fin-ok");
+      mHtml += finRow("Gastos já pagos:", "descontam do salário/renda do mês", fm.saiu, "fin-bad");
+      if(fm.discTotal > 0.004) mHtml += finRow("Descontos no trabalho:", "já abatidos do a receber; não contam como gasto de novo", -fm.discTotal, "fin-bad");
+      mHtml += finRow("Sobrou até agora:", "recebido − gastos pagos", fm.saldo, fm.saldo < -0.004 ? "fin-bad" : "fin-ok");
       mHtml += '<div style="margin-top:10px">' + finRow("Ainda falta receber de " + mLabel + ":", "", fm.aReceber, "fin-warn") + '</div>';
       mHtml += finRow("Contas de " + mLabel + " ainda a pagar:", "", fm.aPagar, "fin-bad");
       mHtml += '<p class="hint" style="margin-top:8px">Se receber tudo de ' + esc(mLabel) + ' e pagar todas as contas, sobram ' + money.format(fm.proj) + '.</p>';
@@ -2188,11 +2313,13 @@
       }
       h2 += '<div class="fin-row fin-subtotal"><span class="lb">Total de gastos pagos de ' + esc(mLabel) + '</span><span class="vl">' + money.format(fm.saiu) + '</span></div>';
       h2 += '<div class="fin-sec">Faltas e descontos</div>';
-      if(fm.sal.falta > 0.004 || fm.sal.faltaDays > 0){
-        h2 += finRow("Desconto de faltas em " + mLabel, fm.sal.faltaDays + (fm.sal.faltaDays === 1 ? " dia" : " dias"), -fm.sal.falta, "fin-bad");
-        h2 += finRow("Salário esperado de " + mLabel, "fixo + extras − faltas", fm.sal.net, "");
+      if(fm.sal.falta > 0.004 || fm.sal.faltaDays > 0 || fm.discTotal > 0.004){
+        if(fm.sal.falta > 0.004) h2 += finRow("Desconto de faltas em " + mLabel, fm.sal.faltaDays + (fm.sal.faltaDays === 1 ? " dia" : " dias"), -fm.sal.falta, "fin-bad");
+        if(fm.discDiaria > 0.004) h2 += finRow("Descontos no trabalho (diárias) em " + mLabel, "abatidos do a receber das diárias", -fm.discDiaria, "fin-bad");
+        if(fm.discSalario > 0.004) h2 += finRow("Descontos no trabalho (salário) em " + mLabel, "abatidos do salário esperado", -fm.discSalario, "fin-bad");
+        h2 += finRow("Salário esperado de " + mLabel, "fixo + extras − faltas − descontos", fm.sal.net, "");
       }else{
-        h2 += '<div class="fin-row"><span class="lb fin-mut">Sem faltas em ' + esc(mLabel) + '</span><span class="vl fin-mut">R$ 0,00</span></div>';
+        h2 += '<div class="fin-row"><span class="lb fin-mut">Sem faltas nem descontos em ' + esc(mLabel) + '</span><span class="vl fin-mut">R$ 0,00</span></div>';
       }
       h2 += '<div class="fin-sec">Indicadores de ' + esc(mLabel) + '</div>';
       h2 += '<div class="fin-row"><span class="lb">Taxa de economia<span class="sb">sobrou ÷ recebido do mês</span></span><span class="vl">' + pct(fm.saldo, fm.entrou) + '</span></div>';
@@ -2227,9 +2354,15 @@
       var modeM = prefs.incomeMode || "hibrido";
       var dTotM = 0;
       if(modeM !== "salario"){
-        state.entries.forEach(function(e){ if(e.date.slice(0, 7) === key) dTotM += totalOf(e); });
+        state.entries.forEach(function(e){ if(e.date.slice(0, 7) === key) dTotM += round2(totalOf(e) - discAllocOf(e)); });
       }
-      net.textContent = money.format(round2(dTotM + (modeM === "diarias" ? 0 : sm.net)));
+      var rendaMes = round2(dTotM + (modeM === "diarias" ? 0 : sm.net));
+      var gastosPagosMes = 0;
+      state.expenses.forEach(function(e){ if(e.date.slice(0, 7) === key && e.pago) gastosPagosMes += e.value; });
+      gastosPagosMes = round2(gastosPagosMes);
+      net.textContent = money.format(round2(rendaMes - gastosPagosMes));
+      var hintEl = document.getElementById("salNetHint");
+      if(hintEl) hintEl.textContent = "Renda do mês " + money.format(rendaMes) + " − gastos pagos " + money.format(gastosPagosMes) + (modeM === "salario" ? " (gastos descontam do salário)" : "");
     }
     var b = document.getElementById("salBaseTot");
     if(b) b.textContent = money.format(sm.base);
@@ -2367,6 +2500,62 @@
       toast("Ajuste excluído.");
     }
   }
+  function renderDiscounts(){
+    var wrap = document.getElementById("discLista");
+    if(!wrap) return;
+    var mode = prefs.incomeMode || "hibrido";
+    var list = (state.discounts || []).filter(function(d){
+      return mode === "hibrido" || (mode === "diarias" && d.target === "diaria") || (mode === "salario" && d.target === "salario");
+    }).slice().sort(function(a,b){
+      if(a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return a.id < b.id ? 1 : -1;
+    });
+    var dateEl = document.getElementById("discDate");
+    if(dateEl && !dateEl.value) dateEl.value = todayISO();
+    if(!list.length){
+      wrap.innerHTML = '<div class="empty">Nenhum desconto no trabalho neste modo.<br>Ex.: almoço consumido no restaurante e abatido da diária ou do salário.</div>';
+      return;
+    }
+    var tot = 0;
+    var html = '<div class="month"><div class="month-head"><span class="name">Descontos no trabalho</span>';
+    list.forEach(function(d){ tot += d.value; });
+    html += '<span class="sum">' + money.format(round2(tot)) + '</span></div>';
+    list.forEach(function(d){
+      html += '<div class="entry"><div class="entry-head"><span class="entry-date">' + dateLabel(d.date) + '</span>' +
+        '<span class="entry-valor">-' + money.format(d.value) + '</span></div>' +
+        '<div class="entry-meta">' + esc(d.desc) + ' · desconta de ' + (d.target === "salario" ? "salário" : "diárias") + '</div>' +
+        '<div class="entry-foot"><span class="chip tipo">Desconto</span><span class="spacer"></span>' +
+        '<button type="button" class="link" data-dact="edit" data-did="' + esc(d.id) + '">Editar</button>' +
+        '<button type="button" class="link danger" data-dact="del" data-did="' + esc(d.id) + '">Excluir</button></div></div>';
+    });
+    wrap.innerHTML = html + '</div>';
+  }
+  function resetDiscForm(){
+    discEditingId = null;
+    var d = document.getElementById("discDate"); if(d) d.value = todayISO();
+    var v = document.getElementById("discValor"); if(v) v.value = "";
+    var ds = document.getElementById("discDesc"); if(ds) ds.value = "";
+    var t = document.getElementById("discFormTitle"); if(t) t.textContent = "Desconto no trabalho";
+    var b = document.getElementById("discSubmit"); if(b) b.textContent = "Registrar desconto";
+    var c = document.getElementById("discCancel"); if(c) c.classList.remove("show");
+    syncIncomeSeg();
+  }
+  function startDiscEdit(id){
+    var d = null;
+    (state.discounts || []).forEach(function(x){ if(x.id === id) d = x; });
+    if(!d) return;
+    discEditingId = id;
+    document.getElementById("discDate").value = d.date;
+    document.getElementById("discValor").value = numToInput(d.value);
+    document.getElementById("discDesc").value = d.desc;
+    document.getElementById("discTarget").value = d.target;
+    document.getElementById("discFormTitle").textContent = "Editar desconto no trabalho";
+    document.getElementById("discSubmit").textContent = "Salvar alterações";
+    document.getElementById("discCancel").classList.add("show");
+    activateTab("lanc");
+    try{ document.getElementById("descontoCard").scrollIntoView({behavior:"smooth", block:"start"}); }catch(err){}
+    try{ document.getElementById("discValor").focus(); }catch(err){}
+  }
   function renderCalendar(){
     var titleEl = $("#calTitle"), grid = $("#calGrid");
     if(!titleEl || !grid) return;
@@ -2431,7 +2620,7 @@
     if(quick) quick.textContent = "Marcar 1 diária · " + money.format(weekdayValueFor(calSelected));
     var list = state.entries.filter(function(e){ return e.date === calSelected; });
     var exps = state.expenses.filter(function(e){ return e.date === calSelected; });
-    if(!list.length && !exps.length){
+    if(!list.length && !exps.length && !adjFor(calSelected) && !(state.discounts || []).some(function(d){ return d.date === calSelected; })){
       det.innerHTML = '<div class="empty">' + (future
         ? "Nenhuma diária marcada ainda.<br>Use “Marcar 1 diária” ou o formulário para planejar este dia."
         : "Nenhum lançamento neste dia.<br>Use os botões abaixo para adicionar.") + '</div>';
@@ -2468,6 +2657,9 @@
         '<button class="link" data-gact="pay" data-gid="' + esc(e.id) + '">' + (e.pago ? "Reabrir" : "Marcar pago") + '</button>' +
         '<button class="link" data-gact="edit" data-gid="' + esc(e.id) + '">Editar</button>' +
         '<button class="link danger" data-gact="del" data-gid="' + esc(e.id) + '">Excluir</button></div></div>';
+    });
+    (state.discounts || []).filter(function(d){ return d.date === calSelected; }).forEach(function(d){
+      html += '<div class="entry"><div class="entry-head"><span class="entry-date">Desconto no trabalho</span><span class="entry-valor">-' + money.format(d.value) + '</span></div><div class="entry-meta">' + esc(d.desc) + ' · desconta de ' + (d.target === "salario" ? "salário" : "diárias") + '</div></div>';
     });
     var adj = adjFor(calSelected);
     if(adj){
@@ -2544,38 +2736,6 @@
     });
     s.push('</svg>');
     el.innerHTML = s.join("");
-  }
-  function renderSalGraf(){
-    var rows = chartSeries(12).map(function(d){
-      var sm = salaryMonth(d.key);
-      return { key: d.key, short: d.short, year: d.year, a: Math.max(0, sm.net), b: Math.max(0, sm.netPaid), sm: sm,
-        tip: d.short + "/" + d.year + ": líquido " + money.format(sm.net) + " · recebido " + money.format(sm.netPaid) };
-    });
-    var sumA = 0, sumB = 0;
-    rows.forEach(function(r){ sumA += r.a; sumB += r.b; });
-    var note = document.getElementById("salChartNote");
-    var el = document.getElementById("salChart");
-    if(sumA <= 0.004 && sumB <= 0.004){
-      if(note) note.textContent = "Sem salário nos últimos 12 meses.";
-      if(el) el.innerHTML = '<div class="empty">Nenhum salário, extra ou falta nos últimos 12 meses.</div>';
-    } else {
-      if(note) note.textContent = "Líquido total: " + money.format(round2(sumA)) + " · Líquido recebido: " + money.format(round2(sumB)) + ".";
-      grafPairChart(el, rows, "var(--accent)", "var(--ok)", "Salário por mês nos últimos 12 meses");
-    }
-    var det = document.getElementById("salGrafDetail");
-    if(det){
-      var withSal = rows.filter(function(r){ return r.sm.base > 0 || r.sm.extra > 0 || r.sm.falta > 0; });
-      var dn = document.getElementById("salGrafDetailNote");
-      if(dn) dn.textContent = withSal.length ? withSal.length + (withSal.length === 1 ? " mês com salário" : " meses com salário") : "";
-      det.innerHTML = withSal.length ? withSal.slice().reverse().map(function(r){
-        var name = MONTHS[Number(r.key.slice(5, 7)) - 1] + "/" + r.key.slice(2, 4);
-        var sub = "fixo " + money.format(r.sm.base) + " + extras " + money.format(r.sm.extra) +
-          (r.sm.extraPend > 0.004 ? " (a receber " + money.format(r.sm.extraPend) + ")" : "") +
-          " − faltas " + money.format(r.sm.falta) + " · recebido " + money.format(r.sm.netPaid);
-        return '<div class="graf-row"><div><div class="nm">' + esc(name) + '</div><div class="mt2">' + sub + '</div></div>' +
-          '<div class="vl">' + money.format(r.sm.net) + '</div></div>';
-      }).join("") : '<div class="empty">Sem salário lançado.</div>';
-    }
   }
   function renderGeralGraf(){
     var rows = chartSeries(12).map(function(d){
@@ -2712,10 +2872,9 @@
     $("#exValor").value = "";
     setFalta(false);
     $("#fNota").value = "";
-    $("#formTitle").textContent = "Nova diária";
+    var ft1 = document.getElementById("formTitle"); if(ft1) ft1.textContent = "Nova diária";
     $("#btnSubmit").textContent = "Salvar lançamento";
     $("#btnCancel").classList.remove("show");
-    $("#fQty").closest(".card").scrollIntoView({behavior:"smooth", block:"start"});
     updatePreview();
   }
 
@@ -2729,7 +2888,7 @@
     /* editada: pagoValor preservado (campo removido do esboço) */
     $("#fNota").value = e.nota;
     setRegMode("diaria");
-    $("#formTitle").textContent = "Editar diária";
+    var ft2 = document.getElementById("formTitle"); if(ft2) ft2.textContent = "Editar diária";
     $("#btnSubmit").textContent = "Salvar alterações";
     $("#btnCancel").classList.add("show");
     $("#fQty").closest(".card").scrollIntoView({behavior:"smooth", block:"start"});
@@ -2765,16 +2924,16 @@
   function openPaySalBase(keyIn){
     var key = keyIn || salMonthKey();
     var sm = salaryMonth(key);
-    if(!(round2(sm.base + sm.extra) - round2(sm.baseRec + sm.extraRec) > 0.004)) return;
+    if(!(sm.pend > 0.004)) return;
     paySalDate = null;
     paySalBaseKey = key;
     payingId = "salbase";
     var sub = document.getElementById("paySub");
     if(sub) sub.textContent = "O valor entra no salário do mês (fixo + extras).";
-    $("#payInfo").textContent = "Salário de " + MONTHS[Number(key.slice(5, 7)) - 1].toLowerCase() + " de " + key.slice(0, 4) + ": " + money.format(round2(sm.base + sm.extra)) + " · falta receber " + money.format(round2(sm.base + sm.extra) - round2(sm.baseRec + sm.extraRec)) + ".";
+    $("#payInfo").textContent = "Salário de " + MONTHS[Number(key.slice(5, 7)) - 1].toLowerCase() + " de " + key.slice(0, 4) + ": " + money.format(sm.esperado) + " esperado (fixo + extras − faltas − descontos) · falta receber " + money.format(sm.pend) + ".";
     $("#payInput").value = "";
     $("#payHint").textContent = "";
-    $("#payAll").textContent = "Receber tudo (" + money.format(round2(sm.base + sm.extra) - round2(sm.baseRec + sm.extraRec)) + ")";
+    $("#payAll").textContent = "Receber tudo (" + money.format(sm.pend) + ")";
     $("#payModal").classList.add("open");
     try{ $("#payInput").focus(); }catch(err){}
   }
@@ -2783,7 +2942,7 @@
     if(!key) return false;
     var sm = salaryMonth(key);
     if(!(value > 0) || !isFinite(value)){ payHintErr("Informe um valor maior que zero."); return false; }
-    var tetoPend = round2(sm.base + sm.extra) - round2(sm.baseRec + sm.extraRec);
+    var tetoPend = round2(sm.pend);
     if(value > tetoPend + 0.004){ payHintErr("Você só tem " + money.format(tetoPend) + " a receber de salário neste mês."); return false; }
     var snapshot = JSON.stringify(state);
     if(!state.salaryRec) state.salaryRec = {};
@@ -2839,7 +2998,7 @@
     if(paySalBaseKey){
       var vB = parseNum($("#payInput").value);
       if(!(vB > 0) || !isFinite(vB)){ h.textContent = ""; return; }
-      var smB = salaryMonth(paySalBaseKey); var pendB = round2(smB.base + smB.extra) - round2(smB.baseRec + smB.extraRec);
+      var smB = salaryMonth(paySalBaseKey); var pendB = round2(smB.pend);
       if(vB > pendB + 0.004){ payHintErr("Você só tem " + money.format(pendB) + " a receber de salário neste mês."); return; }
       h.style.color = "var(--muted)";
       h.textContent = round2(pendB - vB) <= 0.004
@@ -2936,8 +3095,9 @@
     var faltaOne = !!$("#salFalta").checked;
     var nota = String($("#fNota").value || "").trim().slice(0, 80);
     var salDateEff = validDateStr(salDate) ? salDate : date;
-    var wantSal = !!baseRaw || !!exRaw || faltaOne || (!editingId && !!salEditingDate);
-    var wantDiaria = !salEditingDate && (!!$("#fUnit").value.trim() || !!editingId);
+    var lancModeS = prefs.incomeMode || "hibrido";
+    var wantSal = lancModeS !== "diarias" && (!!baseRaw || !!exRaw || faltaOne || (!editingId && !!salEditingDate));
+    var wantDiaria = lancModeS !== "salario" && !salEditingDate && (!!$("#fUnit").value.trim() || !!editingId);
     var extraV = 0, recIn = 0;
     if(exRaw){
       extraV = parseNum(exRaw);
@@ -2966,7 +3126,7 @@
     }
     if(!wantSal && !wantDiaria){
       if(salEditingDate){ wantSal = true; }
-      else { alert("Preencha a diária ou o salário (fixo, extra ou falta)."); return; }
+      else { alert(lancModeS === "salario" ? "Preencha o salário (fixo, extra ou falta)." : lancModeS === "diarias" ? "Preencha a diária." : "Preencha a diária ou o salário (fixo, extra ou falta)."); return; }
     }
     if(wantSal && !validDateStr(salDateEff)){ alert("Data do pagamento inválida. Use uma data entre 01/01/2000 e 31/12/2100."); return; }
     var snapshot = JSON.stringify(state);
@@ -3036,6 +3196,7 @@
     activeFilter = b.dataset.f;
     Array.prototype.forEach.call(document.querySelectorAll("#filters button"), function(x){
       x.classList.toggle("active", x === b);
+      x.setAttribute("aria-pressed", x === b ? "true" : "false");
     });
     render();
   });
@@ -3168,6 +3329,75 @@
   $("#calDetail").addEventListener("click", entryActListener);
 
   $("#btnRecebi").addEventListener("click", openPay);
+  var btnLancarHomeEl = document.getElementById("btnLancarHome");
+  if(btnLancarHomeEl) btnLancarHomeEl.addEventListener("click", function(){
+    activateTab("lanc");
+    render();
+    var modeB = prefs.incomeMode || "hibrido";
+    try{
+      var f = document.getElementById(modeB === "salario" ? "salBase" : "fUnit");
+      if(f) f.focus();
+    }catch(err){}
+  });
+  var btnDescontoHomeEl = document.getElementById("btnDescontoHome");
+  if(btnDescontoHomeEl) btnDescontoHomeEl.addEventListener("click", function(){
+    activateTab("lanc");
+    render();
+    try{ document.getElementById("descontoCard").scrollIntoView({behavior:"smooth", block:"start"}); }catch(err){}
+    try{ document.getElementById("discValor").focus(); }catch(err){}
+  });
+  var discFormEl = document.getElementById("discForm");
+  if(discFormEl) discFormEl.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var date = String(document.getElementById("discDate").value || "").slice(0, 10);
+    if(!validDateStr(date)){ alert("Data inválida. Use uma data entre 01/01/2000 e 31/12/2100."); return; }
+    var value = parseNum(document.getElementById("discValor").value);
+    if(!isFinite(value) || !(value > 0) || value > MAX_UNIT){ alert("Informe o valor do desconto entre R$ 0,01 e R$ 100.000,00."); return; }
+    var desc = String(document.getElementById("discDesc").value || "").trim().slice(0, 80) || "Desconto no trabalho";
+    var target = document.getElementById("discTarget").value === "salario" ? "salario" : "diaria";
+    var snapshot = JSON.stringify(state);
+    if(!state.discounts) state.discounts = [];
+    var wasEdit = !!discEditingId;
+    var item = { id: discEditingId || uid(), date: date, desc: desc, value: round2(value), target: target };
+    if(discEditingId){
+      var idx = -1;
+      state.discounts.forEach(function(x, i){ if(x.id === discEditingId) idx = i; });
+      if(idx < 0) idx = state.discounts.length;
+      state.discounts[idx] = item;
+    }else state.discounts.push(item);
+    if(!saveState()){
+      try{ state = JSON.parse(snapshot); }catch(err){}
+      render();
+      return;
+    }
+    resetDiscForm();
+    render();
+    toast(wasEdit ? "Desconto atualizado." : "Desconto registrado e abatido do a receber.");
+  });
+  var discCancelEl = document.getElementById("discCancel");
+  if(discCancelEl) discCancelEl.addEventListener("click", resetDiscForm);
+  var discListaEl = document.getElementById("discLista");
+  if(discListaEl) discListaEl.addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-dact]");
+    if(!b) return;
+    if(b.dataset.dact === "edit"){ startDiscEdit(b.dataset.did); return; }
+    if(b.dataset.dact === "del"){
+      var d = null;
+      (state.discounts || []).forEach(function(x){ if(x.id === b.dataset.did) d = x; });
+      if(!d) return;
+      if(!askConfirm('Excluir o desconto "' + d.desc + '" de ' + money.format(d.value) + "?")) return;
+      var snapshot = JSON.stringify(state);
+      state.discounts = state.discounts.filter(function(x){ return x.id !== d.id; });
+      if(!saveState()){
+        try{ state = JSON.parse(snapshot); }catch(err){}
+        render();
+        return;
+      }
+      if(discEditingId === d.id) resetDiscForm();
+      render();
+      toast("Desconto excluído.");
+    }
+  });
   $("#payCancel").addEventListener("click", closePay);
   $("#payConfirm").addEventListener("click", function(){
     if(!payingId) return;
@@ -3183,7 +3413,7 @@
   $("#payAll").addEventListener("click", function(){
     if(!payingId) return;
     if(paySalBaseKey){
-      var smB2 = salaryMonth(paySalBaseKey); addReceipt(round2(smB2.base + smB2.extra) - round2(smB2.baseRec + smB2.extraRec));
+      var smB2 = salaryMonth(paySalBaseKey); addReceipt(round2(smB2.pend));
       return;
     }
     if(paySalDate){
@@ -3204,25 +3434,10 @@
   if(btnRedoEl) btnRedoEl.addEventListener("click", redoAction);
   syncHistButtons();
   ["diarias","salario","hibrido"].forEach(function(m){
-    var b = document.getElementById(m === "diarias" ? "imDiarias" : m === "salario" ? "imSalario" : "imHibrido");
-    if(b) b.addEventListener("click", function(){
-      prefs.incomeMode = m;
-      savePrefs();
-      syncIncomeSeg();
-      var ic = $("#cfgIncome");
-      if(ic) ic.value = m;
-      render();
-    });
-  });
-  ["diarias","salario","hibrido"].forEach(function(m){
-    var b = document.getElementById(m === "diarias" ? "finImDiarias" : m === "salario" ? "finImSalario" : "finImHibrido");
-    if(b) b.addEventListener("click", function(){
-      prefs.incomeMode = m;
-      savePrefs();
-      syncIncomeSeg();
-      var ic = $("#cfgIncome");
-      if(ic) ic.value = m;
-      render();
+    ["im","finIm","lancIm"].forEach(function(prefix){
+      var id = prefix + (m === "diarias" ? "Diarias" : m === "salario" ? "Salario" : "Hibrido");
+      var b = document.getElementById(id);
+      if(b) b.addEventListener("click", function(){ setIncomeMode(m); });
     });
   });
   var finHelpBtnEl = document.getElementById("finHelpBtn");
@@ -3267,7 +3482,7 @@
     weekdayValues[dow] = round2(v);
     saveWeekdayValues();
     inp.value = numToInput(v);
-    renderCalDetail();
+    render();
   });
   $("#quickInput").addEventListener("change", function(){
     var list = sanitizeQuick(String($("#quickInput").value || "").split(/[,\s;]+/));
@@ -3295,10 +3510,7 @@
   var cfgIncomeEl = document.getElementById("cfgIncome");
   if(cfgIncomeEl) cfgIncomeEl.addEventListener("change", function(){
     var v = cfgIncomeEl.value;
-    prefs.incomeMode = (v === "diarias" || v === "salario" || v === "hibrido") ? v : "hibrido";
-    savePrefs();
-    syncIncomeSeg();
-    render();
+    setIncomeMode((v === "diarias" || v === "salario" || v === "hibrido") ? v : "hibrido");
   });
   $("#cfgOrder").addEventListener("change", function(){
     prefs.order = $("#cfgOrder").value === "asc" ? "asc" : "desc";
@@ -3492,7 +3704,7 @@
     var gas = currentArea === "gastos";
     var ger = currentArea === "geral";
     var dl = $("#hotDashLabel"), gl = $("#hotGrafLabel"), cal = $("#tabCal"), gf = $("#tabGraf");
-    if(dl) dl.textContent = ger ? "Resumo" : gas ? "Gastos" : "Dashboard";
+    if(dl) dl.textContent = ger ? "Resumo" : gas ? "Gastos" : "Início";
     if(gl) gl.textContent = "Gráfico";
     if(cal) cal.hidden = gas || ger;
     if(gf) gf.hidden = false;
@@ -3539,10 +3751,7 @@
       if(ht) ht.textContent = currentArea === "diarias" ? "Renda" : currentArea === "geral" ? "Resumo" : "Gastos";
       if(hs) hs.textContent = currentArea === "diarias" ? "Seu salário e suas diárias, numa conta só" : currentArea === "geral" ? "A receber, salário e gastos — sua conta do mês" : "Controle o que sai, por categoria";
     }
-    if(tab === "graf") renderGrafico();
-    if(tab === "cal") refreshCal();
-    if(tab === "gas" || tab === "gasresumo") renderGas();
-    if(tab === "geral") renderGeral();
+    render();
     if(tab === "config"){ syncConfigValues(); syncPrefsUI(); renderCatChips(); }
     if(!opts || !opts.keepScroll) window.scrollTo(0, 0);
   }
@@ -3628,13 +3837,13 @@
     }
     if(!saveState()){
       try{ state = JSON.parse(snapshot); }catch(err){}
-      renderGas();
+      render();
       return;
     }
     var pd = date.split("-");
     gasCursor = new Date(Number(pd[0]), Number(pd[1]) - 1, 1);
     resetGasForm();
-    renderGas();
+    render();
     toast(wasEdit ? "Gasto atualizado." : "Gasto adicionado.");
   });
   $("#gCancel").addEventListener("click", function(){ resetGasForm(); });
@@ -3648,16 +3857,16 @@
   });
   $("#gPrev").addEventListener("click", function(){
     gasCursor.setMonth(gasCursor.getMonth() - 1, 1);
-    renderGas();
+    render();
   });
   $("#gNext").addEventListener("click", function(){
     gasCursor.setMonth(gasCursor.getMonth() + 1, 1);
-    renderGas();
+    render();
   });
   $("#gToday").addEventListener("click", function(){
     var d = new Date();
     gasCursor = new Date(d.getFullYear(), d.getMonth(), 1);
-    renderGas();
+    render();
   });
   function handleGasAction(act, id){
     var e = null;
@@ -3710,7 +3919,7 @@
       return;
     }
     $("#catInput").value = "";
-    renderCatChips();
+    render();
     fillCatSelect(name);
     toast("Categoria adicionada.");
   }
@@ -3731,8 +3940,7 @@
       try{ state = JSON.parse(snapshot); }catch(err){}
       return;
     }
-    renderCatChips();
-    fillCatSelect();
+    render();
   });
 
   // Calendário: navegação e seleção de dia
@@ -3765,12 +3973,10 @@
     state.entries.push({ id: uid(), date: calSelected, qty: 1, unit: weekdayValueFor(calSelected), nota: "", pagoValor: 0 });
     if(!saveState()){
       try{ state = JSON.parse(snapshot); }catch(err){}
-      renderCalendar();
-      renderCalDetail();
+      render();
       return;
     }
-    renderCalendar();
-    renderCalDetail();
+    render();
     toast((calSelected > todayISO() ? "Diária marcada para " : "Diária adicionada em ") + dateLabel(calSelected) + ".");
   });
   $("#calAdd").addEventListener("click", function(){
@@ -3846,7 +4052,11 @@
   }
   function restoreBackupData(data){
     if(!data || !Array.isArray(data.entries) || data.entries.length > MAX_ENTRIES) throw new Error("bad");
-    if(!data.entries.length && !(Array.isArray(data.expenses) && data.expenses.length)) throw new Error("bad");
+    var hasOther = (Array.isArray(data.expenses) && data.expenses.length) ||
+      (data.salaryBase && Object.keys(data.salaryBase).length) ||
+      (data.adjusts && Object.keys(data.adjusts).length) ||
+      (Array.isArray(data.discounts) && data.discounts.length);
+    if(!data.entries.length && !hasOther) throw new Error("bad");
     var mapped = data.entries.map(normalizeEntry);
     for(var i = 0; i < mapped.length; i++){
       if(!mapped[i]) throw new Error("bad-entry");
@@ -3870,7 +4080,8 @@
       catNames: nextCats,
       salaryBase: normalizeSalaryBase(data.salaryBase),
       salaryRec: normalizeSalaryRec(data.salaryRec),
-      adjusts: normalizeAdjusts(data.adjusts)
+      adjusts: normalizeAdjusts(data.adjusts),
+      discounts: normalizeDiscounts(data.discounts)
     };
     if(!confirm("Substituir os dados atuais pelo backup?")) return;
     var oldState = state;
@@ -3882,6 +4093,7 @@
     }
     resetForm();
     resetGasForm();
+    resetDiscForm();
     render();
     alert("Backup restaurado.");
   }
@@ -3937,26 +4149,29 @@
   });
 
   $("#btnClear").addEventListener("click", function(){
-    var hasSal = (state.adjusts && Object.keys(state.adjusts).length) || (state.salaryBase && Object.keys(state.salaryBase).length);
+    var hasSal = (state.adjusts && Object.keys(state.adjusts).length) || (state.salaryBase && Object.keys(state.salaryBase).length) || (state.discounts && state.discounts.length);
     if(!state.entries.length && !state.expenses.length && !hasSal){ alert("Não há dados para apagar."); return; }
     if(askConfirm("Apagar TODAS as diárias e gastos? Isso não pode ser desfeito. Sugestão: baixe um backup antes.")){
-      var oldEntries = state.entries, oldExpenses = state.expenses, oldAdj = state.adjusts, oldSal = state.salaryBase, oldSalRec = state.salaryRec;
+      var oldEntries = state.entries, oldExpenses = state.expenses, oldAdj = state.adjusts, oldSal = state.salaryBase, oldSalRec = state.salaryRec, oldDisc = state.discounts;
       state.entries = [];
       state.expenses = [];
       state.adjusts = {};
       state.salaryBase = {};
       state.salaryRec = {};
+      state.discounts = [];
       if(!saveState()){
         state.entries = oldEntries;
         state.expenses = oldExpenses;
         state.adjusts = oldAdj;
         state.salaryBase = oldSal;
         state.salaryRec = oldSalRec;
+        state.discounts = oldDisc;
         render();
         return;
       }
       resetForm();
       resetGasForm();
+      resetDiscForm();
       render();
     }
   });
@@ -3971,7 +4186,14 @@
 
   setRegType("diaria");
   var salBaseEl = document.getElementById("salBase");
-  if(salBaseEl) salBaseEl.addEventListener("change", saveSalaryBase);
+  var salBaseTimer = null;
+  if(salBaseEl){
+    salBaseEl.addEventListener("change", saveSalaryBase);
+    salBaseEl.addEventListener("input", function(){
+      clearTimeout(salBaseTimer);
+      salBaseTimer = setTimeout(saveSalaryBase, 600);
+    });
+  }
   resetSalForm();
   applyTheme();
   $("#fDate").value = todayISO();
@@ -3982,9 +4204,30 @@
   fillCatSelect();
   renderCatChips();
   resetGasForm();
+  resetDiscForm();
   activateTab("dash", { keepScroll: true });
   updatePreview();
   render();
+  if(window.requestAnimationFrame){
+    requestAnimationFrame(function(){ render(); requestAnimationFrame(function(){ render(); }); });
+  }
+  document.addEventListener("DOMContentLoaded", function(){ render(); });
+  var lastSeenRaw = null;
+  try{ lastSeenRaw = localStorage.getItem(KEY); }catch(err){}
+  function refreshFromStorage(){
+    var raw = null;
+    try{ raw = localStorage.getItem(KEY); }catch(err){}
+    if(raw && raw !== lastSeenRaw){
+      lastSeenRaw = raw;
+      state = loadState();
+      invalidateDiscAlloc();
+    }
+    render();
+    try{ lastSeenRaw = localStorage.getItem(KEY); }catch(err){}
+  }
+  window.addEventListener("focus", refreshFromStorage);
+  window.addEventListener("pageshow", refreshFromStorage);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshFromStorage(); });
   if(window.AndroidApp && window.AndroidApp.takePendingBackup) window.receiveBackupFile();
 })();
 </script>
